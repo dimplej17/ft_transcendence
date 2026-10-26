@@ -1,0 +1,40 @@
+groups:
+  - name: availability
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target {{ $labels.job }} is down"
+          description: "Target {{ $labels.instance }} has not been scrapeable for one minute."
+
+      - alert: ApplicationHealthCheckFailed
+        expr: probe_success{job="app-health"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application health check failed"
+          description: "HTTP probe for {{ $labels.instance }} has failed for one minute."
+
+  - name: host-resources
+    rules:
+      - alert: HostMemoryLow
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Less than 10% host memory available"
+          description: "Host {{ $labels.instance }} has had low available memory for five minutes."
+
+      - alert: HostCpuBusy
+        expr: (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 0.90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU usage is above 90%"
+          description: "Host {{ $labels.instance }} has been busy for ten minutes."
