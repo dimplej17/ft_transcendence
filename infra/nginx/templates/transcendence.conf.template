@@ -55,6 +55,12 @@ server {
         proxy_pass http://api:3001;
     }
 
+    # Grafana is reachable through this TLS-enabled proxy and still requires
+    # Grafana authentication. Preserve /grafana/ so its assets resolve.
+    location /grafana/ {
+        proxy_pass http://grafana:3000;
+    }
+
     # Everything else → the Next.js frontend.
     location / {
         proxy_pass http://web:3000;
