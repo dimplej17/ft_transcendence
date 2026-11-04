@@ -5,18 +5,57 @@ global:
 rule_files:
   - /etc/prometheus/alerts.yml
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+      scheme: https
+      tls_config:
+        ca_file: /run/monitoring-tls/ca.crt
+
 scrape_configs:
   - job_name: prometheus
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
     static_configs:
       - targets: ["prometheus:9090"]
 
+  - job_name: alertmanager
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
   - job_name: node
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
     static_configs:
       - targets: ["node-exporter:9100"]
 
   - job_name: containers
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
     static_configs:
-      - targets: ["cadvisor:8080"]
+      - targets: ["cadvisor-tls:9110"]
+
+  - job_name: postgresql
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: api
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
+    metrics_path: /api/metrics
+    static_configs:
+      - targets: ["api:3001"]
 
   # Blackbox exporter performs real HTTP requests against the app's health URLs.
   - job_name: app-health
@@ -25,7 +64,7 @@ scrape_configs:
       module: [http_2xx]
     static_configs:
       - targets:
-          - http://api:3001/api/health
+          - https://api:3001/api/health
           - http://web:3000/
     relabel_configs:
       - source_labels: [__address__]
@@ -34,3 +73,6 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox-exporter:9115
+    scheme: https
+    tls_config:
+      ca_file: /run/monitoring-tls/ca.crt
