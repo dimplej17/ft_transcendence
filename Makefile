@@ -7,12 +7,12 @@ HTTPS_PORT ?= 8443
 COMPOSE     := docker compose
 COMPOSE_DEV := $(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml
 
-.PHONY: all up down logs ps clean re db
+.PHONY: all up down logs ps clean re db monitoring-certs
 
 all: up
 
 # --wait: return only when every service is running and healthy.
-up: .env
+up: .env monitoring-certs
 	$(COMPOSE) up --build --detach --wait
 	@echo "Ready: https://localhost:$(HTTPS_PORT)  (accept the self-signed certificate once)"
 
@@ -30,8 +30,12 @@ clean:
 
 re: clean up
 
-db: .env
+db: .env monitoring-certs
 	$(COMPOSE_DEV) up --detach --wait db
+
+# A local CA is generated once per clone and kept out of Git in .secrets/.
+monitoring-certs:
+	@test -s .secrets/monitoring-tls/server.crt -a -s .secrets/monitoring-tls/ca.crt || ./monitoring/tls/generate-certs.sh
 
 # First run: create .env from the documented example (then review it).
 .env:

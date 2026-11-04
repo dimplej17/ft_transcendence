@@ -1,38 +1,41 @@
-# Monitoring design
+# Monitoring
 
-## Purpose and scope
+Prometheus collects metrics every 15 seconds and keeps them for 15 days. Grafana reads those time series and provides three provisioned dashboards.
 
-Prometheus scrapes the local Compose stack every 15 seconds. The initial setup monitors:
+## What is collected
 
-- Prometheus itself, to show whether the metrics service is scrapeable.
-- Host CPU, memory, disk space, filesystem, and network statistics via `node_exporter`.
-- Per-container resource usage (memory, CPU) via cAdvisor.
-- Prometheus Blackbox Exporter makes an HTTP request to a URL and reports whether it succeeded and how long it took (via the API health route (`/api/health`) and frontend root (`/`)).
+- `node_exporter`: host CPU, memory, filesystems, disk and network.
+- cAdvisor: resource metrics for Docker containers. It does not have a TLS listener, so Prometheus scrapes an nginx TLS proxy in front of it; the proxy-to-cAdvisor hop remains HTTP on the private Compose network.
+- `postgres_exporter`: PostgreSQL activity using a separate `pg_monitor` role.
+- NestJS `/api/metrics`: API request counts, status codes and latency histograms, using route templates to avoid labels containing individual user IDs.
+- Blackbox Exporter: HTTPS check of the API health route and an HTTP check of the internal Next.js page.
+- Prometheus and Alertmanager self-health.
 
-The API currently has a health endpoint but no Prometheus-format application metrics endpoint. Blackbox probes give a useful availability signal without changing application code. Add request/latency/game-specific API metrics later if the team needs service-level insight. 
-TODO: PostgreSQL metrics are deferred until we add a dedicated read-only monitoring DB role; reusing the app's database owner credentials for an exporter would grant unnecessary access.
+Dashboards: **Transcendence Overview**, **Transcendence API**, and **Transcendence PostgreSQL**. Alerts cover down targets, failed health checks, API errors/latency, PostgreSQL exporter failure, low host memory, and sustained high CPU. Alertmanager sends email using Gmail SMTP with TLS.
 
-## Dashboards and alerts
+## HTTPS and access
 
-Grafana provisions a Prometheus datasource and the custom **Transcendence Overview** dashboard. It displays scrape status, host CPU and available memory, application health probes, and container memory.
+- The browser-facing site and Grafana use HTTPS through nginx. Grafana requires its own username/password; anonymous access and sign-up are disabled.
+- Prometheus UI is **not** served by nginx. It is HTTPS on `https://localhost:9090/` and the host port is bound only to loopback (`127.0.0.1`), so another machine cannot connect to it. It currently has no separate login because it is limited to the local machine.
+- Prometheus scrapes the API, Prometheus, Alertmanager, node exporter, PostgreSQL exporter, blackbox exporter, and cAdvisor's TLS proxy using HTTPS and verifies their certificates with the local CA.
+- nginx-to-API, nginx-to-Grafana, web-to-API, and API-to-PostgreSQL connections use TLS. PostgreSQL enforces TLS for TCP clients. Gmail SMTP requires TLS.
+- The Next.js frontend still speaks HTTP to nginx on the private Compose network. cAdvisor's TLS proxy also speaks HTTP to cAdvisor. These are the remaining internal plaintext hops; the latter exists because cAdvisor itself has no HTTPS listener.
+- Local certificates are created under ignored `.secrets/monitoring-tls/`. The CA private key and service key are local machine material and must not be committed or reused in production. Rootless Docker needs the service key to be readable inside the containers; the parent `.secrets/` directory is restricted to the current host user. `make up` creates the files once automatically for a fresh clone. Browsers may show a trust warning until the local CA is installed in the OS/browser trust store.
 
-Prometheus evaluates alerts for a scrape target being down, failed application health probes, host available memory below 10%, and host CPU busy above 90%. The current stack has no Alertmanager/notification destination, so these alerts appear in Prometheus and Grafana but do not send email or chat messages.
-TODO: Add Alertmanager.
+## First run and recurring setup
 
-## Access and transport
+1. Copy `.env.example` to the repository-root `.env` if needed, then replace the documented placeholder passwords with unique values. Do not create another `.env` under `monitoring`; `.env` and `.secrets/` are ignored by Git.
+2. For email, create a Gmail **App Password** (requires 2-Step Verification) and place it in `.secrets/gmail_app_password`. The normal Gmail sign-in password is not valid for this SMTP setup. Set the sender and recipient addresses in `alertmanager/alertmanager.yml`.
+3. Run `make up`. It generates the local certificates once, builds the app, starts Compose, and waits for health checks. On another PC, that PC needs its own `.env`, Gmail secret if email is desired, and local certificates; `make up` generates the certificates automatically.
+4. Open `https://localhost:<HTTPS_PORT>/grafana/` and sign in with `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` from root `.env`.
+5. Open `https://localhost:9090/` for Prometheus. Because its certificate is from the local CA, use the browser trust warning or install the CA certificate locally. Check **Status → Targets**; targets should become `UP` after the first scrape.
 
-Grafana has no published container port. It is routed through the existing nginx HTTPS endpoint at `/grafana/` and still requires its login; anonymous access and sign-up are disabled. Set a unique random admin password in the ignored `.env`. Prometheus has no authentication and binds to `127.0.0.1` only for local operator access. It is not routed through nginx.
+Daily use is `make up` / `make down`; no npm registry approval, manual TLS command, or database-role command is part of every start. `make up` generates a local CA only if none exists. The PostgreSQL monitoring-role script runs automatically when the database volume is initialized for the first time. An existing database volume needs that role provisioned once; subsequent startups keep it. The setup script is idempotent.
 
-The browser-to-Grafana connection uses HTTPS via nginx. Nginx-to-Grafana and exporter scrape traffic use HTTP on the private Compose network. If the evaluator interprets the subject's "HTTPS must be used everywhere" as requiring TLS on every internal hop, that requires additional internal TLS configuration; this setup does not claim that broader interpretation is satisfied.
+## Email configuration
 
-## Host compatibility
+Alertmanager reads the password from `.secrets/gmail_app_password` as a mounted secret. Google requires an app password when using Gmail SMTP with a third-party application. If a normal account password was put in that file, replace it with an App Password. If the normal password was ever committed or shared, revoke/change it.
 
-`node_exporter` and cAdvisor use Linux host mounts to read host and container statistics. This is intended for a Linux Docker host. Docker Desktop may report VM/container context or have limited cAdvisor data; TODO: confirm behavior.  These exporters are internal-only and have no published ports.
+## Linux host note
 
-## Local operation
-
-1. Set `GRAFANA_ADMIN_PASSWORD` in `.env` to a decent password.
-2. Start the stack with `make up`.
-3. Open `https://localhost:<HTTPS_PORT>/grafana/`, accept the development certificate if prompted, sign in with the configured admin credentials, and open the provisioned dashboard.
-4. Check `http://localhost:9090/targets` for scrape status and `http://localhost:9090/alerts` for alert state.
-5. Stop with `docker compose down`. Prometheus and Grafana data persist in named volumes.
+`node_exporter` mounts host `/proc`, `/sys` and `/`; cAdvisor has elevated container privileges to read container/cgroup metrics. The collected host metrics describe the Docker host, so run this on the Linux Docker host used for evaluation.
