@@ -6,3 +6,5 @@ modules:
       method: GET
       preferred_ip_protocol: ip4
       valid_status_codes: []
+      tls_config:
+        ca_file: /run/monitoring-tls/ca.crt
