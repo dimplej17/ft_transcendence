@@ -33,6 +33,9 @@ server {
     ssl_certificate     /etc/nginx/certs/server.crt;
     ssl_certificate_key /etc/nginx/certs/server.key;
     ssl_protocols       TLSv1.2 TLSv1.3;
+    proxy_ssl_trusted_certificate /run/monitoring-tls/ca.crt;
+    proxy_ssl_verify on;
+    proxy_ssl_server_name on;
 
     # Headers the backends need: real client, host, protocol, and the
     # WebSocket upgrade. Inherited by every location below, as long as that
@@ -47,18 +50,26 @@ server {
 
     # REST API → NestJS. No path after the port, so /api stays in the URL.
     location /api/ {
-        proxy_pass http://api:3001;
+        proxy_ssl_name api;
+        proxy_pass https://api:3001;
     }
 
     # Real-time (Socket.IO over WebSocket) → NestJS.
     location /socket.io/ {
-        proxy_pass http://api:3001;
+        proxy_ssl_name api;
+        proxy_pass https://api:3001;
     }
 
     # Grafana is reachable through this TLS-enabled proxy and still requires
     # Grafana authentication. Preserve /grafana/ so its assets resolve.
     location /grafana/ {
-        proxy_pass http://grafana:3000;
+        proxy_ssl_name grafana;
+        proxy_pass https://grafana:3000;
+    }
+
+    # Metrics are for the internal Prometheus scraper, not public API clients.
+    location = /api/metrics {
+        deny all;
     }
 
     # Everything else → the Next.js frontend.
