@@ -194,7 +194,7 @@ services:
       - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - ./monitoring/alertmanager/web.yml:/etc/alertmanager/web.yml:ro
       - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
-      - ./.secrets:/run/secrets:ro
+      - ./.secrets/gmail_app_password:/run/gmail_app_password:ro
       - alertmanager-data:/alertmanager
 
   grafana:
