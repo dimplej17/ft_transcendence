@@ -35,7 +35,7 @@ db: .env monitoring-certs
 
 # A local CA is generated once per clone and kept out of Git in .secrets/.
 monitoring-certs:
-	@test -s .secrets/monitoring-tls/server.crt -a -s .secrets/monitoring-tls/ca.crt || ./monitoring/tls/generate-certs.sh
+	@if [ -s .secrets/monitoring-tls/server.crt ] && openssl x509 -in .secrets/monitoring-tls/server.crt -noout -ext subjectAltName 2>/dev/null | grep -q 'DNS:web'; then :; else ./monitoring/tls/generate-certs.sh; fi
 
 # First run: create .env from the documented example (then review it).
 .env:
