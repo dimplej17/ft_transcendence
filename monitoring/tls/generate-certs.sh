@@ -6,14 +6,15 @@ set -eu
 out="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)/.secrets/monitoring-tls"
 mkdir -p "$out"
 chmod 700 "$(dirname -- "$out")"
-if [ -e "$out/ca.key" ] || [ -e "$out/server.key" ]; then
-  echo "TLS files already exist in $out; remove that directory only if you intend to replace the local CA."
+if [ ! -s "$out/ca.key" ] && [ ! -s "$out/ca.crt" ]; then
+  openssl genrsa -out "$out/ca.key" 3072
+  openssl req -x509 -new -key "$out/ca.key" -sha256 -days 3650 \
+    -subj "/CN=Transcendence Local Monitoring CA" -out "$out/ca.crt"
+elif [ ! -s "$out/ca.key" ] || [ ! -s "$out/ca.crt" ]; then
+  echo "Incomplete local CA in $out; restore both ca.key and ca.crt before continuing."
   exit 1
 fi
-openssl genrsa -out "$out/ca.key" 3072
-openssl req -x509 -new -key "$out/ca.key" -sha256 -days 3650 \
-  -subj "/CN=Transcendence Local Monitoring CA" -out "$out/ca.crt"
-openssl genrsa -out "$out/server.key" 2048
+[ -s "$out/server.key" ] || openssl genrsa -out "$out/server.key" 2048
 cat > "$out/server.cnf" <<'EOF'
 [req]
 distinguished_name = dn
@@ -34,6 +35,7 @@ DNS.7 = postgres-exporter
 DNS.8 = blackbox-exporter
 DNS.9 = cadvisor-tls
 DNS.10 = grafana
+DNS.11 = web
 IP.1 = 127.0.0.1
 EOF
 openssl req -new -key "$out/server.key" -out "$out/server.csr" -config "$out/server.cnf"
