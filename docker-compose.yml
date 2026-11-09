@@ -106,6 +106,8 @@ services:
       # private network. The browser never sees this address.
       API_INTERNAL_URL: https://api:3001
       NODE_EXTRA_CA_CERTS: /run/monitoring-tls/ca.crt
+      WEB_TLS_CERT: /run/monitoring-tls/server.crt
+      WEB_TLS_KEY: /run/monitoring-tls/server.key
     volumes:
       - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
     healthcheck:
@@ -113,7 +115,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        - "fetch('https://localhost:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 10s
       timeout: 3s
       retries: 5
