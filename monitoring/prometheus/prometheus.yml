@@ -57,7 +57,7 @@ scrape_configs:
     static_configs:
       - targets: ["api:3001"]
 
-  # Blackbox exporter performs real HTTP requests against the app's health URLs.
+  # Blackbox exporter checks the API and frontend over HTTPS.
   - job_name: app-health
     metrics_path: /probe
     params:
@@ -65,7 +65,7 @@ scrape_configs:
     static_configs:
       - targets:
           - https://api:3001/api/health
-          - http://web:3000/
+          - https://web:3000/
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
