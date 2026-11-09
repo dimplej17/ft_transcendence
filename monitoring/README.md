@@ -8,7 +8,7 @@ Prometheus collects metrics every 15 seconds and keeps them for 15 days. Grafana
 - cAdvisor: resource metrics for Docker containers. It does not have a TLS listener, so Prometheus scrapes an nginx TLS proxy in front of it; the proxy-to-cAdvisor hop remains HTTP on the private Compose network.
 - `postgres_exporter`: PostgreSQL activity using a separate `pg_monitor` role.
 - NestJS `/api/metrics`: API request counts, status codes and latency histograms, using route templates to avoid labels containing individual user IDs.
-- Blackbox Exporter: HTTPS check of the API health route and an HTTP check of the internal Next.js page.
+- Blackbox Exporter: HTTPS checks of the API health route and internal Next.js page.
 - Prometheus and Alertmanager self-health.
 
 Dashboards: **Transcendence Overview**, **Transcendence API**, and **Transcendence PostgreSQL**. Alerts cover down targets, failed health checks, API errors/latency, PostgreSQL exporter failure, low host memory, and sustained high CPU. Alertmanager sends email using Gmail SMTP with TLS.
@@ -18,8 +18,8 @@ Dashboards: **Transcendence Overview**, **Transcendence API**, and **Transcenden
 - The browser-facing site and Grafana use HTTPS through nginx. Grafana requires its own username/password; anonymous access and sign-up are disabled.
 - Prometheus UI is **not** served by nginx. It is HTTPS on `https://localhost:9090/` and the host port is bound only to loopback (`127.0.0.1`), so another machine cannot connect to it. It currently has no separate login because it is limited to the local machine.
 - Prometheus scrapes the API, Prometheus, Alertmanager, node exporter, PostgreSQL exporter, blackbox exporter, and cAdvisor's TLS proxy using HTTPS and verifies their certificates with the local CA.
-- nginx-to-API, nginx-to-Grafana, web-to-API, and API-to-PostgreSQL connections use TLS. PostgreSQL enforces TLS for TCP clients. Gmail SMTP requires TLS.
-- The Next.js frontend still speaks HTTP to nginx on the private Compose network. cAdvisor's TLS proxy also speaks HTTP to cAdvisor. These are the remaining internal plaintext hops; the latter exists because cAdvisor itself has no HTTPS listener.
+- nginx-to-API, nginx-to-Grafana, nginx-to-Next.js, web-to-API, and API-to-PostgreSQL connections use TLS. API and exporter clients verify PostgreSQL's TLS certificate. PostgreSQL can still accept plaintext from other TCP clients until its access rules are tightened. Gmail SMTP requires TLS.
+- cAdvisor's TLS proxy speaks HTTP to cAdvisor on the private Compose network. This is the remaining internal plaintext hop; cAdvisor itself has no HTTPS listener.
 - Local certificates are created under ignored `.secrets/monitoring-tls/`. The CA private key and service key are local machine material and must not be committed or reused in production. Rootless Docker needs the service key to be readable inside the containers; the parent `.secrets/` directory is restricted to the current host user. `make up` creates the files once automatically for a fresh clone. Browsers may show a trust warning until the local CA is installed in the OS/browser trust store.
 
 ## First run and recurring setup
@@ -34,7 +34,7 @@ Daily use is `make up` / `make down`; no npm registry approval, manual TLS comma
 
 ## Email configuration
 
-Alertmanager reads the password from `.secrets/gmail_app_password` as a mounted secret. Google requires an app password when using Gmail SMTP with a third-party application. If a normal account password was put in that file, replace it with an App Password. If the normal password was ever committed or shared, revoke/change it.
+Alertmanager reads the host file `.secrets/gmail_app_password`, mounted into its container at `/run/gmail_app_password`. Keep `.secrets/` at mode `700`; the password file uses mode `644` so the non-root Alertmanager process can read its individual read-only mount. These permissions persist on this machine and do not need to be reset each run. On a fresh machine, create the secret file and set the permissions once. Google requires an app password when using Gmail SMTP with a third-party application. If a normal account password was put in that file, replace it with an App Password. If the normal password was ever committed or shared, revoke/change it.
 
 ## Linux host note
 
