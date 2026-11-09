@@ -74,6 +74,7 @@ server {
 
     # Everything else → the Next.js frontend.
     location / {
-        proxy_pass http://web:3000;
+        proxy_ssl_name web;
+        proxy_pass https://web:3000;
     }
 }
