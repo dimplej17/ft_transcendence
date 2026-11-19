@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import globals from "globals";
+import nextVitals from "eslint-config-next/core-web-vitals";
 
 export default defineConfig([
   // ── Never lint generated or built files ────────────────────────────────────
@@ -26,6 +27,23 @@ export default defineConfig([
       complexity: ["error", 10],
       "no-console": "error",
     },
+  },
+
+  {
+    name: "web/next",
+    files: ["apps/web/**/*.{js,jsx,mjs,ts,tsx}"],
+    extends: [nextVitals],
+    settings: {
+      next: { rootDir: "apps/web/" },
+      react: { version: "19.2" },
+    },
+  },
+
+  {
+    name: "scripts/node-console",
+    files: ["**/scripts/**/*.{js,mjs,cjs,ts}"],
+    languageOptions: { globals: globals.node },
+    rules: { "no-console": "off" },
   },
 
   // ── Node.js code: backend, core, and root config files ─────────────────────
