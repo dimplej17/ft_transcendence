@@ -5,7 +5,6 @@ export function ProfileHeader({ profile }: { profile: PublicProfile }) {
   const lost = profile.played - profile.won;
   return (
     <div className="flex items-center gap-4">
-      {}
       <Image
         src={profile.avatarUrl}
         alt=""
