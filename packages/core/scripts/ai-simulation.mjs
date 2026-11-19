@@ -1,5 +1,3 @@
-/* eslint-disable */
-
 import {
   AI_PRESETS,
   AiPlayer,
@@ -90,6 +88,9 @@ function measure(difficulty, reference) {
 }
 
 console.log(`${GAMES} games per level and opponent — how often the AI wins\n`);
+console.log(`level    vs casual                  vs average                 vs skilled`);
 for (const difficulty of DIFFICULTIES) {
-  console.log();
+  console.log(
+    `${difficulty.padEnd(8)} ${measure(difficulty, "casual")} ${measure(difficulty, "average")} ${measure(difficulty, "skilled")}`,
+  );
 }
