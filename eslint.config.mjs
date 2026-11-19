@@ -53,6 +53,16 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
+  {
+    name: "web/https-server",
+    files: ["apps/web/server.cjs"],
+    languageOptions: { globals: globals.node },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+      "no-console": "off",
+    },
+  },
+
   // ── Tests: a describe() block is a list of cases, not logic ────────────────
   {
     name: "tests/relaxed-size",

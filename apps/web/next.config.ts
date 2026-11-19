@@ -1,9 +1,8 @@
-import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
-  outputFileTracingRoot: path.join(__dirname, "../.."),
+  // A custom HTTPS server is used at runtime. It cannot be combined with
+  // Next.js standalone output, which provides its own HTTP server.
 };
 
 export default nextConfig;

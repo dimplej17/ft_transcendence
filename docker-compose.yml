@@ -1,19 +1,45 @@
 name: ft_transcendence
 
 services:
+  tls-assets:
+    image: alpine:3.21
+    command: >-
+      sh -ec 'cp /source/server.crt /tls/server.crt; cp /source/server.key /tls/server.key;
+      chown 70:70 /tls/server.key; chmod 600 /tls/server.key;
+      cp /source/ca.crt /tls/ca.crt; chmod 644 /tls/server.crt /tls/ca.crt'
+    volumes:
+      - ./.secrets/monitoring-tls:/source:ro
+      - db-tls:/tls
+    restart: "no"
+
   db:
     # Pinned major version: PostgreSQL data files are not compatible between
     # majors. (18 also moved the data directory inside the image, which
     # breaks most tutorials; 17 is supported until 2029.)
     image: postgres:17-alpine
+    command:
+      [
+        "postgres",
+        "-c",
+        "ssl=on",
+        "-c",
+        "ssl_cert_file=/run/monitoring-tls/server.crt",
+        "-c",
+        "ssl_key_file=/run/monitoring-tls/server.key",
+      ]
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_EXPORTER_USER: ${POSTGRES_EXPORTER_USER:-transcendence_monitor}
+      POSTGRES_EXPORTER_PASSWORD: ${POSTGRES_EXPORTER_PASSWORD:?set POSTGRES_EXPORTER_PASSWORD in .env}
     volumes:
       # Named volume: the data survives `docker compose down` and rebuilds.
       - db-data:/var/lib/postgresql/data
+      # Runs automatically only when PostgreSQL initializes a fresh data volume.
+      - ./monitoring/postgres/20-monitoring-user.sh:/docker-entrypoint-initdb.d/20-monitoring-user.sh:ro
+      - db-tls:/run/monitoring-tls:ro
     healthcheck:
       # pg_isready answers "is the server accepting connections?".
       # $$ tells Compose "not my variable": the shell INSIDE the container
@@ -22,6 +48,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    depends_on:
+      tls-assets:
+        condition: service_completed_successfully
 
   # ── Backend (NestJS) ── internal only, no published port ──────────────────
   api:
@@ -33,7 +62,7 @@ services:
     environment:
       API_PORT: 3001
       # Inside Compose the database host is the service name "db".
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=verify-full&sslrootcert=/run/monitoring-tls/ca.crt
       JWT_SECRET: ${JWT_SECRET:?add JWT_SECRET to .env (openssl rand -hex 32)}
       UPLOADS_DIR: /app/uploads
       # Where the BROWSER reaches this site. The 42 sign-in sends the browser
@@ -43,9 +72,13 @@ services:
       FORTY_TWO_CLIENT_ID: ${FORTY_TWO_CLIENT_ID:-}
       FORTY_TWO_CLIENT_SECRET: ${FORTY_TWO_CLIENT_SECRET:-}
       FORTY_TWO_REDIRECT_URI: ${FORTY_TWO_REDIRECT_URI:-}
+      API_TLS_CERT: /run/monitoring-tls/server.crt
+      API_TLS_KEY: /run/monitoring-tls/server.key
+      NODE_EXTRA_CA_CERTS: /run/monitoring-tls/ca.crt
     volumes:
       # Uploaded avatars live in a volume: rebuilding the image keeps them.
       - avatars:/app/uploads
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
     depends_on:
       db:
         condition: service_healthy # start only once PostgreSQL accepts connections
@@ -56,7 +89,7 @@ services:
         - node
         - -e
         # Quoted: "r.ok ? 0 : 1" contains ": ", which YAML would read as a key.
-        - "fetch('http://127.0.0.1:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        - "fetch('https://localhost:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 10s
       timeout: 3s
       retries: 5
@@ -71,13 +104,18 @@ services:
     environment:
       # Server-side rendering asks the API who is logged in, over Compose's
       # private network. The browser never sees this address.
-      API_INTERNAL_URL: http://api:3001
+      API_INTERNAL_URL: https://api:3001
+      NODE_EXTRA_CA_CERTS: /run/monitoring-tls/ca.crt
+      WEB_TLS_CERT: /run/monitoring-tls/server.crt
+      WEB_TLS_KEY: /run/monitoring-tls/server.key
+    volumes:
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
     healthcheck:
       test:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        - "fetch('https://localhost:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       interval: 10s
       timeout: 3s
       retries: 5
@@ -96,13 +134,146 @@ services:
     volumes:
       # Keeps the self-signed certificate across restarts.
       - certs:/etc/nginx/certs
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
     depends_on:
       web:
         condition: service_healthy
       api:
         condition: service_healthy
+      grafana:
+        condition: service_started
+
+  # ── Monitoring: private service-to-service traffic ───────────────────────
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.external-url=https://localhost:${PROMETHEUS_PORT:-9090}/
+      - --web.route-prefix=/
+      - --web.config.file=/etc/prometheus/web.yml
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./monitoring/prometheus/web.yml:/etc/prometheus/web.yml:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - node-exporter
+      - cadvisor
+      - blackbox-exporter
+      - postgres-exporter
+      - alertmanager
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.18.1
+    restart: unless-stopped
+    command:
+      - --web.config.file=/etc/postgres_exporter/web.yml
+    environment:
+      DATA_SOURCE_URI: db:5432/postgres?sslmode=verify-full&sslrootcert=/run/monitoring-tls/ca.crt
+      DATA_SOURCE_USER: ${POSTGRES_EXPORTER_USER:-transcendence_monitor}
+      DATA_SOURCE_PASS: ${POSTGRES_EXPORTER_PASSWORD:?set POSTGRES_EXPORTER_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./monitoring/exporters/web.yml:/etc/postgres_exporter/web.yml:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --web.config.file=/etc/alertmanager/web.yml
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager/web.yml:/etc/alertmanager/web.yml:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
+      - ./.secrets/gmail_app_password:/run/gmail_app_password:ro
+      - alertmanager-data:/alertmanager
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_ROOT_URL: ${WEB_ORIGIN:-https://localhost:${HTTPS_PORT:-8443}}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /run/monitoring-tls/server.crt
+      GF_SERVER_CERT_KEY: /run/monitoring-tls/server.key
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
+    depends_on:
+      - prometheus
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    command:
+      - --web.config.file=/etc/node_exporter/web.yml
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/containers/storage/.+)($$|/)
+    volumes:
+      - ./monitoring/exporters/web.yml:/etc/node_exporter/web.yml:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+
+  cadvisor-tls:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/cadvisor/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
+    depends_on:
+      - cadvisor
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+      - --web.config.file=/etc/blackbox_exporter/web.yml
+    volumes:
+      - ./monitoring/blackbox/config.yml:/etc/blackbox_exporter/config.yml:ro
+      - ./monitoring/exporters/web.yml:/etc/blackbox_exporter/web.yml:ro
+      - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
 
 volumes:
+  db-tls:
   db-data:
   avatars:
   certs:
+  prometheus-data:
+  grafana-data:
+  alertmanager-data:

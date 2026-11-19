@@ -1,0 +1,14 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: https://prometheus:9090
+    jsonData:
+      tlsAuthWithCACert: true
+    secureJsonData:
+      tlsCACert: $__file{/run/monitoring-tls/ca.crt}
+    isDefault: true
+    editable: false

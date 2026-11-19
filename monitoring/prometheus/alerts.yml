@@ -1,0 +1,67 @@
+groups:
+  - name: availability
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target {{ $labels.job }} is down"
+          description: "Target {{ $labels.instance }} has not been scrapeable for one minute."
+
+      - alert: ApplicationHealthCheckFailed
+        expr: probe_success{job="app-health"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application health check failed"
+          description: "HTTP probe for {{ $labels.instance }} has failed for one minute."
+
+      - alert: ApiServerErrorRateHigh
+        expr: sum(rate(transcendence_http_requests_total{status_code=~"5.."}[5m])) / clamp_min(sum(rate(transcendence_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API server error rate is above 5%"
+          description: "More than 5% of API requests returned server errors over the last five minutes."
+
+      - alert: ApiRequestLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(transcendence_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency is above one second"
+          description: "95th percentile API request latency has been over one second for five minutes."
+
+      - alert: PostgreSqlExporterCannotConnect
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL exporter cannot connect to the database"
+          description: "Check PostgreSQL availability and the exporter monitoring role credentials."
+
+  - name: host-resources
+    rules:
+      - alert: HostMemoryLow
+        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) < 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Less than 10% host memory available"
+          description: "Host {{ $labels.instance }} has had low available memory for five minutes."
+
+      - alert: HostCpuBusy
+        expr: (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 0.90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU usage is above 90%"
+          description: "Host {{ $labels.instance }} has been busy for ten minutes."

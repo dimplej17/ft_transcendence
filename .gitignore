@@ -20,6 +20,7 @@ apps/api/src/generated/
 .env.*
 !.env.example
 !apps/web/.env.development
+.secrets/
 
 # ── Runtime data created by Docker volumes / the app ────────────────────────
 infra/nginx/certs/
