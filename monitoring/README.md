@@ -6,7 +6,7 @@ Prometheus is the service that gathers and keeps measurements. It asks the servi
 
 - **The API** reports how many requests it handled, their response codes, and how long they took. This is served at `/api/metrics`.
 - **PostgreSQL** reports database activity through `postgres_exporter`. It uses a separate monitoring account with permission to read monitoring information.
-- **The Docker host** (the computer running Docker) reports CPU, memory, disk, and network information through `node_exporter`.
+- **The Docker host** reports CPU, memory, disk, and network information through `node_exporter`.
 - **Docker containers** report their CPU and memory use through cAdvisor. Prometheus connects to an HTTPS nginx proxy in front of cAdvisor. That proxy connects to cAdvisor using HTTP on the private Docker network because cAdvisor does not provide HTTPS itself.
 - **The API and web app** are checked by Blackbox Exporter. It makes HTTPS requests to the API health page and the web app page and reports whether they respond successfully.
 - **Prometheus and Alertmanager** are also checked to see whether they are running and responding.
