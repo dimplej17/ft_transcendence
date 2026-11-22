@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by ssanei, mmansuri, djanardh.*
+_This project has been created as part of the 42 curriculum by ssanei, mmansuri, djanardh._
 
 # ft_transcendence
 
@@ -59,18 +59,18 @@ Stop the containers with `make down`. This keeps Docker volumes, including datab
 
 ## Technical Stack
 
-| Area | Technology | Use in this project |
-|---|---|---|
-| Frontend | Next.js, React, TypeScript | Page routing, rendering, forms, and the interactive game UI. |
-| Styling | Tailwind CSS | Utility classes and a shared color theme for the UI. |
-| Backend | NestJS, Node.js, TypeScript | HTTP API, authentication, user and tournament services, and game gateway. |
-| Live game communication | Socket.IO | Sends player input and game state between browsers and the API. |
-| Shared application code | TypeScript, Zod | Shared game rules, tournament logic, protocols, and input schemas. |
-| ORM | Prisma | Typed database models and database operations from the backend. |
-| Database | PostgreSQL | Relational storage for users, matches, tournaments, results, and friendships. |
-| Password hashing | Argon2id | Hashes passwords before they are stored. |
-| Monitoring | Prometheus, Grafana, Alertmanager, exporters | Collects metrics, displays dashboards, and routes alerts. |
-| Containers and proxy | Docker Compose, nginx | Runs the services and routes browser traffic to the web app, API, and Grafana. |
+| Area                    | Technology                                   | Use in this project                                                            |
+| ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| Frontend                | Next.js, React, TypeScript                   | Page routing, rendering, forms, and the interactive game UI.                   |
+| Styling                 | Tailwind CSS                                 | Utility classes and a shared color theme for the UI.                           |
+| Backend                 | NestJS, Node.js, TypeScript                  | HTTP API, authentication, user and tournament services, and game gateway.      |
+| Live game communication | Socket.IO                                    | Sends player input and game state between browsers and the API.                |
+| Shared application code | TypeScript, Zod                              | Shared game rules, tournament logic, protocols, and input schemas.             |
+| ORM                     | Prisma                                       | Typed database models and database operations from the backend.                |
+| Database                | PostgreSQL                                   | Relational storage for users, matches, tournaments, results, and friendships.  |
+| Password hashing        | Argon2id                                     | Hashes passwords before they are stored.                                       |
+| Monitoring              | Prometheus, Grafana, Alertmanager, exporters | Collects metrics, displays dashboards, and routes alerts.                      |
+| Containers and proxy    | Docker Compose, nginx                        | Runs the services and routes browser traffic to the web app, API, and Grafana. |
 
 These choices fit the current structure: Next.js and React serve the web UI, NestJS organizes backend endpoints and services, Socket.IO supports real-time play, and PostgreSQL represents the project's related account and tournament data. Prisma provides typed access to PostgreSQL. Shared Zod schemas help the frontend and backend apply consistent rules to supported inputs.
 
@@ -91,14 +91,14 @@ erDiagram
 
 Key tables and fields (Prisma types; `?` means nullable):
 
-| Model | Key fields |
-|---|---|
-| **User** | `id Int`; `email String`; `passwordHash String?`; `fortyTwoId Int?`; `displayName String?`; `hasAvatar Boolean`; `createdAt DateTime`; `updatedAt DateTime`. Email is unique; the optional 42 ID and display name are unique when present. |
-| **Match** | `id Int`; `mode String`; `leftUserId Int?`; `rightUserId Int?`; `leftScore Int`; `rightScore Int`; `winner String`; `playedAt DateTime`. Player links are optional so a match can be stored even when a side is not linked to an account. |
-| **Tournament** | `id Int`; `name String`; `size Int`; `status String`; `createdAt DateTime`. The application uses sizes 4 or 8 and statuses `open`, `running`, or `finished`. |
-| **TournamentPlayer** | `id Int`; `tournamentId Int`; `userId Int?`; `alias String`; `seat Int`. A tournament cannot use the same alias, account, or seat twice. |
-| **TournamentResult** | `id Int`; `tournamentId Int`; `round Int`; `slot Int`; `winnerAlias String`; `decidedAt DateTime`. A result is unique for each tournament, round, and slot. |
-| **Friendship** | `id Int`; `userId Int`; `friendId Int`; `createdAt DateTime`. A row represents one direction of a user's contact list; the user/friend pair is unique. |
+| Model                | Key fields                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **User**             | `id Int`; `email String`; `passwordHash String?`; `fortyTwoId Int?`; `displayName String?`; `hasAvatar Boolean`; `createdAt DateTime`; `updatedAt DateTime`. Email is unique; the optional 42 ID and display name are unique when present. |
+| **Match**            | `id Int`; `mode String`; `leftUserId Int?`; `rightUserId Int?`; `leftScore Int`; `rightScore Int`; `winner String`; `playedAt DateTime`. Player links are optional so a match can be stored even when a side is not linked to an account.  |
+| **Tournament**       | `id Int`; `name String`; `size Int`; `status String`; `createdAt DateTime`. The application uses sizes 4 or 8 and statuses `open`, `running`, or `finished`.                                                                               |
+| **TournamentPlayer** | `id Int`; `tournamentId Int`; `userId Int?`; `alias String`; `seat Int`. A tournament cannot use the same alias, account, or seat twice.                                                                                                   |
+| **TournamentResult** | `id Int`; `tournamentId Int`; `round Int`; `slot Int`; `winnerAlias String`; `decidedAt DateTime`. A result is unique for each tournament, round, and slot.                                                                                |
+| **Friendship**       | `id Int`; `userId Int`; `friendId Int`; `createdAt DateTime`. A row represents one direction of a user's contact list; the user/friend pair is unique.                                                                                     |
 
 The database schema allows `TournamentPlayer.userId` to be empty, but the current tournament join endpoint requires an authenticated user. Tournament brackets are rebuilt from registered seats and stored results rather than stored as a separate duplicate structure.
 
@@ -106,18 +106,18 @@ The database schema allows `TournamentPlayer.userId` to be empty, but the curren
 
 Point values below are the project team's module list and point calculations.
 
-| Module | Type / points | Implementation and reason |
-|---|---:|---|
-| Web-based game | Major — 2 | Browser Pong with canvas rendering and keyboard/touch controls. This is the core user experience. |
-| Remote players | Major — 2 | Socket.IO matchmaking and server-managed multiplayer rooms. This lets two separate browsers play together. |
-| Tournament system | Minor — 1 | Single-elimination brackets for 4 or 8 players. This adds organized multi-player competition. |
-| Game customization | Minor — 1 | Adjustable rules and visual themes in local and AI modes. This gives players control over a game session. |
-| Standard user management | Major — 2 | Accounts, profiles, avatars, friends, and match history provide persistent player identity. |
-| OAuth | Minor — 1 | Optional 42 sign-in reuses the app's account/session system. |
-| Frontend and backend frameworks | Major — 2 | Next.js/React and NestJS structure the browser app and API. |
-| ORM | Minor — 1 | Prisma defines and accesses the relational PostgreSQL data. |
-| AI opponent | Major — 2 | A server-side paddle controller provides an opponent without requiring a second human player. |
-| Monitoring | Major — 2 | Prometheus, Grafana, exporters, health probes, and alerting provide operational visibility. |
+| Module                          | Type / points | Implementation and reason                                                                                  |
+| ------------------------------- | ------------: | ---------------------------------------------------------------------------------------------------------- |
+| Web-based game                  |     Major — 2 | Browser Pong with canvas rendering and keyboard/touch controls. This is the core user experience.          |
+| Remote players                  |     Major — 2 | Socket.IO matchmaking and server-managed multiplayer rooms. This lets two separate browsers play together. |
+| Tournament system               |     Minor — 1 | Single-elimination brackets for 4 or 8 players. This adds organized multi-player competition.              |
+| Game customization              |     Minor — 1 | Adjustable rules and visual themes in local and AI modes. This gives players control over a game session.  |
+| Standard user management        |     Major — 2 | Accounts, profiles, avatars, friends, and match history provide persistent player identity.                |
+| OAuth                           |     Minor — 1 | Optional 42 sign-in reuses the app's account/session system.                                               |
+| Frontend and backend frameworks |     Major — 2 | Next.js/React and NestJS structure the browser app and API.                                                |
+| ORM                             |     Minor — 1 | Prisma defines and accesses the relational PostgreSQL data.                                                |
+| AI opponent                     |     Major — 2 | A server-side paddle controller provides an opponent without requiring a second human player.              |
+| Monitoring                      |     Major — 2 | Prometheus, Grafana, exporters, health probes, and alerting provide operational visibility.                |
 
 **Total: 16 points.**
 
@@ -179,33 +179,33 @@ For email notifications, Alertmanager reads `.secrets/gmail_app_password` as a r
 
 ## Team Information
 
-| Member | Login | Role(s) | Responsibilities |
-|---|---|---|---|
-| TO-DO | `ssanei` | TO-DO | TO-DO |
-| TO-DO | `mmansuri` | TO-DO | TO-DO |
-| Dimple Janardhan | `djanardh` | TO-DO | TO-DO |
+| Member           | Login      | Role(s)                    | Responsibilities                                            |
+| ---------------- | ---------- | -------------------------- | ----------------------------------------------------------- |
+| Seyed Ali Sanei  | `ssanei`   | Developer, Technical Lead  | TO-DO                                                       |
+| Mohamad Mansuri  | `mmansuri` | Developer. Product Owner   | TO-DO                                                       |
+| Dimple Janardhan | `djanardh` | Developer, Project Manager | Tracked progress and deadlines. Ensured team communication. |
 
 ## Project Management
 
 - Task distribution: TO-DO.
 - Meeting schedule and process: TO-DO.
 - Project-management tools (for example, GitHub Issues, Trello, or another tool): TO-DO.
-- Team communication channel(s): TO-DO.
+- Team communication channel: Telegram.
 
 ## Features and Individual Contributions
 
 The implemented features are listed in [Features](#features) and [Modules](#modules).
 
-| Feature or module | Contributor(s) | Notes |
-|---|---|---|
-| Browser game and local play | TO-DO | TO-DO |
-| Remote multiplayer | TO-DO | TO-DO |
-| Tournaments | TO-DO | TO-DO |
-| Game customization | TO-DO | TO-DO |
-| User management and 42 OAuth | TO-DO | TO-DO |
-| Frontend, backend, and ORM | TO-DO | TO-DO |
-| AI opponent | TO-DO | TO-DO |
-| Monitoring | djanardh | Prometheus/exporter setup, API metrics, Grafana dashboards, alert rules and routing, TLS setup, Compose integration, and monitoring documentation. |
+| Feature or module            | Contributor(s) | Notes                                                                                                                                              |
+| ---------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser game and local play  | TO-DO          | TO-DO                                                                                                                                              |
+| Remote multiplayer           | TO-DO          | TO-DO                                                                                                                                              |
+| Tournaments                  | TO-DO          | TO-DO                                                                                                                                              |
+| Game customization           | TO-DO          | TO-DO                                                                                                                                              |
+| User management and 42 OAuth | TO-DO          | TO-DO                                                                                                                                              |
+| Frontend, backend, and ORM   | TO-DO          | TO-DO                                                                                                                                              |
+| AI opponent                  | TO-DO          | TO-DO                                                                                                                                              |
+| Monitoring                   | djanardh       | Prometheus/exporter setup, API metrics, Grafana dashboards, alert rules and routing, TLS setup, Compose integration, and monitoring documentation. |
 
 Individual challenges and how they were addressed: TO-DO.
 
