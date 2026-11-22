@@ -196,16 +196,16 @@ For email notifications, Alertmanager reads `.secrets/gmail_app_password` as a r
 
 The implemented features are listed in [Features](#features) and [Modules](#modules).
 
-| Feature or module                  | Contributor(s) | Notes                                                                                                                                              |
-| ---------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web-based game                     | mmansuri       | TO-DO                                                                                                                                              |
-| Remote players                     | mmansuri       | TO-DO                                                                                                                                              |
-| Tournament system                  | ssanei         | TO-DO                                                                                                                                              |
-| Game customization                 | ssanei         | TO-DO                                                                                                                                              |
-| Standard user management and OAuth | mmansuri       | TO-DO                                                                                                                                              |
-| Frontend, backend, and ORM         | ssanei         | TO-DO                                                                                                                                              |
-| AI opponent                        | ssanei         | TO-DO                                                                                                                                              |
-| Monitoring                         | djanardh       | Prometheus/exporter setup, API metrics, Grafana dashboards, alert rules and routing, TLS setup, Compose integration, and monitoring documentation. |
+| Feature or module                  | Contributor(s) | Notes                                                                                                                                                                                                                                          |
+| ---------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web-based game                     | mmansuri       | TO-DO                                                                                                                                                                                                                                          |
+| Remote players                     | mmansuri       | TO-DO                                                                                                                                                                                                                                          |
+| Tournament system                  | ssanei         | TO-DO                                                                                                                                                                                                                                          |
+| Game customization                 | ssanei         | TO-DO                                                                                                                                                                                                                                          |
+| Standard user management and OAuth | mmansuri       | TO-DO                                                                                                                                                                                                                                          |
+| Frontend, backend, and ORM         | ssanei         | TO-DO                                                                                                                                                                                                                                          |
+| AI opponent                        | ssanei         | TO-DO                                                                                                                                                                                                                                          |
+| Monitoring                         | djanardh       | Prometheus and Grafana were implemented, API metrics were added, Grafana dashboards were provisioned, and Prometheus alerts and Alertmanager email routing were configured. Docker Compose, TLS, and monitoring documentation were integrated. |
 
 Individual challenges and how they were addressed: TO-DO.
 
