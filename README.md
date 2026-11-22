@@ -192,20 +192,20 @@ For email notifications, Alertmanager reads `.secrets/gmail_app_password` as a r
 - Project-management tools (for example, GitHub Issues, Trello, or another tool): TO-DO.
 - Team communication channel: Telegram.
 
-## Features and Individual Contributions
+## Individual Contributions
 
 The implemented features are listed in [Features](#features) and [Modules](#modules).
 
-| Feature or module            | Contributor(s) | Notes                                                                                                                                              |
-| ---------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser game and local play  | TO-DO          | TO-DO                                                                                                                                              |
-| Remote multiplayer           | TO-DO          | TO-DO                                                                                                                                              |
-| Tournaments                  | TO-DO          | TO-DO                                                                                                                                              |
-| Game customization           | TO-DO          | TO-DO                                                                                                                                              |
-| User management and 42 OAuth | TO-DO          | TO-DO                                                                                                                                              |
-| Frontend, backend, and ORM   | TO-DO          | TO-DO                                                                                                                                              |
-| AI opponent                  | TO-DO          | TO-DO                                                                                                                                              |
-| Monitoring                   | djanardh       | Prometheus/exporter setup, API metrics, Grafana dashboards, alert rules and routing, TLS setup, Compose integration, and monitoring documentation. |
+| Feature or module                  | Contributor(s) | Notes                                                                                                                                              |
+| ---------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web-based game                     | mmansuri       | TO-DO                                                                                                                                              |
+| Remote players                     | mmansuri       | TO-DO                                                                                                                                              |
+| Tournament system                  | ssanei         | TO-DO                                                                                                                                              |
+| Game customization                 | ssanei         | TO-DO                                                                                                                                              |
+| Standard user management and OAuth | mmansuri       | TO-DO                                                                                                                                              |
+| Frontend, backend, and ORM         | ssanei         | TO-DO                                                                                                                                              |
+| AI opponent                        | ssanei         | TO-DO                                                                                                                                              |
+| Monitoring                         | djanardh       | Prometheus/exporter setup, API metrics, Grafana dashboards, alert rules and routing, TLS setup, Compose integration, and monitoring documentation. |
 
 Individual challenges and how they were addressed: TO-DO.
 
