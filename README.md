@@ -106,18 +106,18 @@ The database schema allows `TournamentPlayer.userId` to be empty, but the curren
 
 Point values below are the project team's module list and point calculations.
 
-| Module                          | Type / points | Implementation and reason                                                                                  |
-| ------------------------------- | ------------: | ---------------------------------------------------------------------------------------------------------- |
-| Web-based game                  |     Major — 2 | Browser Pong with canvas rendering and keyboard/touch controls. This is the core user experience.          |
-| Remote players                  |     Major — 2 | Socket.IO matchmaking and server-managed multiplayer rooms. This lets two separate browsers play together. |
-| Tournament system               |     Minor — 1 | Single-elimination brackets for 4 or 8 players. This adds organized multi-player competition.              |
-| Game customization              |     Minor — 1 | Adjustable rules and visual themes in local and AI modes. This gives players control over a game session.  |
-| Standard user management        |     Major — 2 | Accounts, profiles, avatars, friends, and match history provide persistent player identity.                |
-| OAuth                           |     Minor — 1 | Optional 42 sign-in reuses the app's account/session system.                                               |
-| Frontend and backend frameworks |     Major — 2 | Next.js/React and NestJS structure the browser app and API.                                                |
-| ORM                             |     Minor — 1 | Prisma defines and accesses the relational PostgreSQL data.                                                |
-| AI opponent                     |     Major — 2 | A server-side paddle controller provides an opponent without requiring a second human player.              |
-| Monitoring                      |     Major — 2 | Prometheus, Grafana, exporters, health probes, and alerting provide operational visibility.                |
+| Module                          | Type / points | Team member | Implementation and reason                                                                                       |
+| ------------------------------- | ------------: | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| Web-based game                  |     Major — 2 | mmansuri    | Browser Pong with canvas rendering and keyboard/touch controls. This is the core user experience.               |
+| Remote players                  |     Major — 2 | mmansuri    | Socket.IO matchmaking and server-managed multiplayer rooms. This lets two separate browsers play together.      |
+| Tournament system               |     Minor — 1 | ssanei      | Single-elimination brackets for 4 or 8 players. This adds organized multi-player competition.                   |
+| Game customization              |     Minor — 1 | ssanei      | Adjustable rules and visual themes in local and AI modes. This gives players control over a game session.       |
+| Standard user management        |     Major — 2 | mmansuri    | Accounts, profiles, avatars, friends, and match history provide persistent player identity.                     |
+| OAuth                           |     Minor — 1 | mmansuri    | Optional 42 sign-in reuses the app's account/session system.                                                    |
+| Frontend and backend frameworks |     Major — 2 | ssanei      | Next.js/React and NestJS structure the browser app and API.                                                     |
+| ORM                             |     Minor — 1 | ssanei      | Prisma defines and accesses the relational PostgreSQL data.                                                     |
+| AI opponent                     |     Major — 2 | ssanei      | A server-side paddle controller provides an opponent without requiring a second human player.                   |
+| Monitoring                      |     Major — 2 | djanardh    | Prometheus, Grafana, exporters, health probes, and alerting were implemented to provide operational visibility. |
 
 **Total: 16 points.**
 
