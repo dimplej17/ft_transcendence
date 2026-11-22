@@ -39,7 +39,7 @@ services:
       - db-data:/var/lib/postgresql/data
       # Runs automatically only when PostgreSQL initializes a fresh data volume.
       - ./monitoring/postgres/20-monitoring-user.sh:/docker-entrypoint-initdb.d/20-monitoring-user.sh:ro
-      - db-tls:/run/monitoring-tls:ro
+      - db-tls:/run/monitoring-tls:ro,z
     healthcheck:
       # pg_isready answers "is the server accepting connections?".
       # $$ tells Compose "not my variable": the shell INSIDE the container
