@@ -12,7 +12,7 @@ import {
 } from "@ft/core";
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { LOCAL_MODE, type UiMode, toJoinRequest } from "./mode";
+import { LOCAL_MODE, needsStart, type UiMode, toJoinRequest } from "./mode";
 import { connectSocket } from "./socket";
 
 export interface Hud {
@@ -69,15 +69,17 @@ interface Wiring {
   setOnline: (state: OnlineState) => void;
   setInterruption: (interruption: Interruption) => void;
   reset: () => void;
+  setStarted: (started: boolean) => void;
 }
 
 /** Wires every message the server can send to the state it changes. */
 function listen(socket: Socket, wiring: Wiring): void {
   const { stateRef, previousRef, arrivedAt, modeRef, playingRef } = wiring;
   socket.on("connect", () => {
-    // A reconnection in the middle of an online game must NOT ask for a new
-    // opponent: the server still holds the seat and puts us back in it.
-    if (!playingRef.current) start(socket, modeRef.current);
+    if (!playingRef.current && !needsStart(modeRef.current)) start(socket, modeRef.current);
+  });
+  socket.on("disconnect", () => {
+    if (needsStart(modeRef.current)) wiring.setStarted(false);
   });
   socket.on(GAME_EVENTS.state, (state: GameState) => {
     // Keep the one before it: the canvas draws between the two.
@@ -129,6 +131,7 @@ function useGameActions(
   playingRef: MutableRefObject<boolean>,
   setMode: (mode: UiMode) => void,
   setOnline: (state: OnlineState) => void,
+  setStarted: (started: boolean) => void,
   reset: () => void,
 ) {
   const goTo = useCallback(
@@ -137,14 +140,25 @@ function useGameActions(
       if (modeRef.current.kind === "online" && next.kind !== "online") {
         socket?.emit(MATCH_EVENTS.cancel);
       }
+      socket?.emit(GAME_EVENTS.leave);
       playingRef.current = false;
+      setStarted(false);
       setMode(next);
       setOnline(next.kind === "online" ? { ...IDLE, status: "searching" } : IDLE);
       reset();
-      if (socket) start(socket, next);
+      if (socket && !needsStart(next)) start(socket, next);
     },
-    [socketRef, modeRef, playingRef, setMode, setOnline, reset],
+    [socketRef, modeRef, playingRef, setMode, setOnline, setStarted, reset],
   );
+
+  const begin = useCallback(() => {
+    const socket = socketRef.current;
+    if (!socket) return;
+    reset();
+    setStarted(true);
+    start(socket, modeRef.current);
+  }, [socketRef, modeRef, setStarted, reset]);
+
 
   const sendInput = useCallback(
     (message: InputMessage) => {
@@ -160,7 +174,7 @@ function useGameActions(
     if (socketRef.current) start(socketRef.current, modeRef.current);
   }, [socketRef, modeRef, setOnline, reset]);
 
-  return { choose: goTo, cancelSearch: () => goTo(LOCAL_MODE), sendInput, restart };
+  return { choose: goTo, cancelSearch: () => goTo(LOCAL_MODE), sendInput, restart, begin };
 }
 
 export function useGameSocket(initialMode: UiMode) {
@@ -173,6 +187,7 @@ export function useGameSocket(initialMode: UiMode) {
   const [hud, setHud] = useState<Hud>(START_HUD);
   const [online, setOnline] = useState<OnlineState>(IDLE);
   const [interruption, setInterruption] = useState<Interruption>(PLAYING);
+  const [started, setStarted] = useState(false);
 
   const reset = useCallback(() => {
     stateRef.current = START;
@@ -187,30 +202,18 @@ export function useGameSocket(initialMode: UiMode) {
   // connection is opened once and not on every render.
   const wiring = useMemo(
     () => ({
-      stateRef,
-      previousRef,
-      arrivedAt,
-      modeRef,
-      playingRef,
-      setHud,
-      setOnline,
-      setInterruption,
-      reset,
+      stateRef, previousRef, arrivedAt, modeRef, playingRef,
+      setHud, setOnline, setInterruption, setStarted, reset
     }),
     [reset],
   );
   const socketRef = useGameConnection(wiring);
-  const actions = useGameActions(socketRef, modeRef, playingRef, setMode, setOnline, reset);
+  const actions = useGameActions(
+    socketRef, modeRef, playingRef, setMode, setOnline, setStarted, reset,
+  );
 
   return {
-    mode,
-    stateRef,
-    previousRef,
-    arrivedAt,
-    hud,
-    online,
-    interruption,
-    socketRef,
-    ...actions,
+    mode, started, stateRef, previousRef, arrivedAt, hud, online,
+    interruption, socketRef, ...actions
   };
 }

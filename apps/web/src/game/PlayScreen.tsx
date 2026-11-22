@@ -9,7 +9,7 @@ import { GameCanvas } from "./GameCanvas";
 import { GameOver, Scoreboard } from "./Hud";
 import { LOCAL_BINDINGS, ONLINE_RIGHT_BINDINGS, SOLO_BINDINGS } from "./keys";
 import { Lobby } from "./Lobby";
-import { LOCAL_MODE, settingsOf, type UiMode, waitsForOpponent, withSettings } from "./mode";
+import { LOCAL_MODE, needsStart, settingsOf, type UiMode, waitsForOpponent, withSettings } from "./mode";
 import { ModePicker } from "./ModePicker";
 import { PingIndicator } from "./PingIndicator";
 import { RulesPanel } from "./RulesPanel";
@@ -19,6 +19,7 @@ import { ThemePicker } from "./ThemePicker";
 import { TouchControls } from "./TouchControls";
 import { type Hud, type Interruption, useGameSocket } from "./useGameSocket";
 import { useKeyboardInput } from "./useKeyboardInput";
+import { Button } from "@/components/ui/Button";
 
 function bindingsFor(mode: UiMode, side: Side | null) {
   if (mode.kind === "ai") return SOLO_BINDINGS;
@@ -69,6 +70,8 @@ export function PlayScreen({ tournamentId }: { tournamentId?: number }) {
             interruption={game.interruption}
             you={online.side}
             onRestart={game.restart}
+            showStart={needsStart(mode) && !game.started}
+            onStart={game.begin}
           />
           {/* On a phone the keyboard is not an option: your paddle gets buttons. */}
           <TouchControls side={online.side ?? "left"} onInput={game.sendInput} />
@@ -90,6 +93,8 @@ function GameArea({
   interruption,
   you,
   onRestart,
+  showStart,
+  onStart,
 }: {
   stateRef: RefObject<GameState>;
   previousRef: RefObject<GameState>;
@@ -99,6 +104,8 @@ function GameArea({
   interruption: Interruption;
   you: Side | null;
   onRestart: () => void;
+  showStart: boolean;
+  onStart: () => void;
 }) {
   return (
     <>
@@ -116,6 +123,13 @@ function GameArea({
           <AwayOverlay side={interruption.side} seconds={interruption.seconds} you={you} />
         )}
         {hud.winner && <GameOver winner={hud.winner} onRestart={onRestart} />}
+        {showStart && (
+          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50">
+            <Button onClick={onStart} autoFocus>
+              Start game
+            </Button>
+          </div>
+        )}
       </div>
     </>
   );

@@ -32,3 +32,7 @@ export function toJoinRequest(mode: UiMode): JoinRequest | null {
   }
   return null;
 }
+
+export function needsStart(mode: UiMode): boolean {
+  return mode.kind === "local" || mode.kind === "ai";
+}
