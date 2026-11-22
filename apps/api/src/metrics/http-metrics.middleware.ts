@@ -14,10 +14,10 @@ export function httpMetricsMiddleware(
 
   const startedAt = process.hrtime.bigint();
 
-  // The finish event sees the final status, including errors handled by Nest.
+  // The finish event sees the final status including errors handled by Nest
   response.once("finish", () => {
-    // Use the route template (for example /users/:id), not the raw URL, to
-    // avoid creating a new time series for every user ID.
+    // Using the route template (for example /users/:id), not the raw URL to
+    // avoid creating a new time series for every user ID
     const routePath = request.route?.path;
     const route = typeof routePath === "string" ? routePath : "unmatched";
     const labels = {
