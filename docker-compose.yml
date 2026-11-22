@@ -216,8 +216,8 @@ services:
       GF_SERVER_CERT_KEY: /run/monitoring-tls/server.key
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro,z
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro,z
       - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
     depends_on:
       - prometheus
