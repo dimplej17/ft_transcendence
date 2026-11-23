@@ -31,6 +31,7 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 COPY --from=build --chown=node:node /repo/apps/api/prisma ./prisma
 COPY --chown=node:node --chmod=755 apps/api/docker-entrypoint.sh ./
+RUN mkdir -p uploads && chown node:node uploads
 
 USER 1000
 EXPOSE 3001

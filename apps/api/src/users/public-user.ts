@@ -6,11 +6,12 @@ export function toPublicUser(user: User): PublicUser {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
-    avatarUrl: avatarUrlFor(user.id),
+    avatarUrl: avatarUrlFor(user.id, user.updatedAt),
   };
 }
 
 /** Where a user's avatar is served from; the route answers even without an upload. */
-export function avatarUrlFor(userId: number): string {
-  return `/api/users/${userId}/avatar`;
+export function avatarUrlFor(userId: number, version?: Date): string {
+  const url = `/api/users/${userId}/avatar`;
+  return version ? `${url}?v=${version.getTime()}` : url;
 }

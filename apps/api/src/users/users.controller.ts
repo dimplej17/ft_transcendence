@@ -118,7 +118,7 @@ export class UsersController {
     return {
       id: user.id,
       displayName: user.displayName,
-      avatarUrl: avatarUrlFor(user.id),
+      avatarUrl: avatarUrlFor(user.id, user.updatedAt),
       played: stats.played,
       won: stats.won,
       matches,

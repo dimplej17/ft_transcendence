@@ -19,7 +19,14 @@ export default function HomePage() {
             </Link>
           </div>
         </Card>
-        <Card title="Tournaments">Coming with the tournament module.</Card>
+        <Card title="Tournaments">
+          Open a bracket for 4 or 8 players, or take a seat in one that is filling up.
+          <div className="mt-4">
+            <Link href="/tournaments">
+              <Button>See the tournaments</Button>
+            </Link>
+          </div>
+        </Card>
       </div>
     </div>
   );
