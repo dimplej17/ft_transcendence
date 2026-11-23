@@ -97,6 +97,7 @@ function listen(socket: Socket, wiring: Wiring): void {
   );
   socket.on(GAME_EVENTS.resumed, () => wiring.setInterruption(PLAYING));
   socket.on(GAME_EVENTS.forfeited, (over: GameForfeited) => {
+    if (!playingRef.current) return;
     playingRef.current = false;
     wiring.setInterruption({ kind: "forfeited", winner: over.winner });
     wiring.setHud((previous) => ({ ...previous, winner: over.winner }));

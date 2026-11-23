@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { LoginInput, SignupInput } from "@ft/core";
-import { ConflictException, Injectable } from "@nestjs/common";
+import type { ChangePasswordInput, LoginInput, SignupInput } from "@ft/core";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { parseCookie } from "cookie";
 import { Prisma, type User } from "../generated/prisma/client.js";
@@ -34,6 +34,19 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async changePassword(user: User, input: ChangePasswordInput): Promise<void> {
+    if (!user.passwordHash) {
+      throw new BadRequestException("This account signs in with 42 and has no password");
+    }
+    if (!(await this.passwords.verify(user.passwordHash, input.currentPassword))) {
+      throw new BadRequestException({
+        message: "Wrong current password",
+        fields: { currentPassword: ["Wrong password"] },
+      });
+    }
+    await this.users.setPassword(user.id, await this.passwords.hash(input.newPassword));
   }
 
   async validateCredentials(input: LoginInput): Promise<User | null> {

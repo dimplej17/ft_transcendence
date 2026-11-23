@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/auth/server";
 import { Card } from "@/components/ui/Card";
 import { AvatarUpload } from "@/profile/AvatarUpload";
+import { ChangePasswordForm } from "@/profile/ChangePasswordForm";
 import { EditProfileForm } from "@/profile/EditProfileForm";
 import { MatchHistory } from "@/profile/MatchHistory";
 import { ProfileHeader } from "@/profile/ProfileHeader";
@@ -27,6 +28,9 @@ export default async function ProfilePage() {
       </Card>
       <Card title="Your name">
         <EditProfileForm displayName={profile.displayName} />
+      </Card>
+      <Card title="Your password">
+        <ChangePasswordForm />
       </Card>
       <Card title="Recent games">
         <MatchHistory matches={profile.matches} />

@@ -150,6 +150,7 @@ export class GameRoomsService implements OnModuleDestroy {
   leave(clientId: string): void {
     const room = this.roomFor(clientId);
     if (!room) return;
+    this.forfeitOnlineGame(room, clientId);
     room.stop();
     this.rooms.delete(room.id);
     this.players.delete(room.id);
@@ -158,6 +159,14 @@ export class GameRoomsService implements OnModuleDestroy {
     for (const [id, roomId] of this.roomOf) {
       if (roomId === room.id) this.roomOf.delete(id);
     }
+  }
+
+  private forfeitOnlineGame(room: GameRoom, clientId: string): void {
+    const side = room.sidesOf(clientId)[0];
+    if (!side || room.current.winner || this.players.get(room.id)?.mode !== "remote") return;
+    const winner: Side = side === "left" ? "right" : "left";
+    this.notify(room.id, GAME_EVENTS.forfeited, { winner });
+    this.saveIfFinished(room.id, { ...room.current, winner });
   }
 
   /** Server shutdown: stop every loop, or their timers would keep the process alive. */

@@ -43,6 +43,10 @@ export class UsersService {
   }
 
   /** Remembers that this user has an avatar of their own. */
+  setPassword(id: number, passwordHash: string): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: { passwordHash } });
+  }
+
   markAvatar(id: number, hasAvatar: boolean): Promise<User> {
     return this.prisma.user.update({ where: { id }, data: { hasAvatar } });
   }

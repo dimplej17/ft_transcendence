@@ -30,5 +30,11 @@ export const LoginSchema = z.object({
     .refine((value) => characters(value) <= PASSWORD_MAX, "This password is too long"),
 });
 
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password"),
+  newPassword: PasswordSchema,
+});
+
 export type SignupInput = z.infer<typeof SignupSchema>;
 export type LoginInput = z.infer<typeof LoginSchema>;
+export type ChangePasswordInput = z.infer<typeof ChangePasswordSchema>;

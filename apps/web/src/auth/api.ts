@@ -1,4 +1,10 @@
-import type { LoginInput, MeResponse, PublicUser, SignupInput } from "@ft/core";
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  MeResponse,
+  PublicUser,
+  SignupInput,
+} from "@ft/core";
 import { apiFetch } from "@/lib/api";
 
 /** The logged-in user, or null for a guest (the API answers 200 either way). */
@@ -21,6 +27,10 @@ export async function login(input: LoginInput): Promise<PublicUser> {
     body: JSON.stringify(input),
   });
   return user;
+}
+
+export function changePassword(input: ChangePasswordInput): Promise<void> {
+  return apiFetch<void>("/auth/password", { method: "PATCH", body: JSON.stringify(input) });
 }
 
 export function logout(): Promise<void> {

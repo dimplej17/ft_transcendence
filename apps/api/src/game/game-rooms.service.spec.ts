@@ -59,6 +59,20 @@ describe("a player who drops out of an online game", () => {
     expect(recorded).toHaveLength(1); // a forfeit is a result like any other
   });
 
+  it("loses the game when they leave it for another one", () => {
+    const { service, events, recorded } = setup();
+    service.leave("bob");
+    expect(events.at(-1)).toEqual({ event: "game:forfeited", payload: { winner: "left" } });
+    expect(recorded).toHaveLength(1);
+  });
+
+  it("records nothing when a local game is left halfway", () => {
+    const { service, recorded } = setup();
+    service.createLocal("solo", () => {}).stop();
+    service.leave("solo");
+    expect(recorded).toHaveLength(0);
+  });
+
   it("is not waited for in a local game: that one simply ends", () => {
     const { service, events } = setup();
     const room = service.createLocal("solo", () => {});

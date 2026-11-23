@@ -8,6 +8,15 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiError } from "@/lib/api";
 import { uploadAvatar } from "./api";
 
+const MAX_AVATAR_BYTES = 1024 * 1024;
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+function avatarProblem(file: File): string | undefined {
+  if (!AVATAR_TYPES.includes(file.type)) return "Use a PNG, JPEG or WebP picture";
+  if (file.size > MAX_AVATAR_BYTES) return "Use a picture of at most 1 MB";
+  return undefined;
+}
+
 export function AvatarUpload({ currentUrl }: { currentUrl: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -16,8 +25,18 @@ export function AvatarUpload({ currentUrl }: { currentUrl: string }) {
     setPreview(null);
   });
 
+  const toast = useToast();
+
   const choose = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0] ?? null;
+    const problem = chosen ? avatarProblem(chosen) : undefined;
+    if (problem) {
+      toast(problem, "error");
+      event.target.value = "";
+      setFile(null);
+      setPreview(null);
+      return;
+    }
     setFile(chosen);
     setPreview(chosen ? URL.createObjectURL(chosen) : null);
   };
@@ -58,7 +77,7 @@ function useUpload(file: File | null, done: () => void) {
     try {
       await uploadAvatar(file);
       await refresh();
-      router.refresh(); 
+      router.refresh();
       done();
       toast("Avatar updated");
     } catch (error) {

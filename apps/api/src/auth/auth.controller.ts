@@ -1,4 +1,6 @@
 import {
+  type ChangePasswordInput,
+  ChangePasswordSchema,
   type LoginInput,
   LoginSchema,
   type MeResponse,
@@ -12,16 +14,20 @@ import {
   Get,
   Header,
   HttpCode,
+  Patch,
   Post,
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import type { User } from "../generated/prisma/client.js";
 import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 import { toPublicUser } from "../users/public-user.js";
 import { AuthService } from "./auth.service.js";
+import { CurrentUser } from "./current-user.decorator.js";
+import { JwtAuthGuard } from "./jwt-auth.guard.js";
 import { clearSessionCookie, setSessionCookie } from "./session.js";
 
 @Controller("auth")
@@ -60,6 +66,16 @@ export class AuthController {
   async me(@Req() req: Request): Promise<MeResponse> {
     const user = await this.auth.userFromCookieHeader(req.headers.cookie);
     return { user: user ? toPublicUser(user) : null };
+  }
+
+  @Patch("password")
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(204)
+  async changePassword(
+    @CurrentUser() user: User,
+    @Body(new ZodValidationPipe(ChangePasswordSchema)) input: ChangePasswordInput,
+  ): Promise<void> {
+    await this.auth.changePassword(user, input);
   }
 
   @Post("logout")
