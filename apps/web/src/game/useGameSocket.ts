@@ -3,6 +3,7 @@ import {
   GAME_EVENTS,
   type GameForfeited,
   type GamePaused,
+  type GameRejoined,
   type GameState,
   type InputMessage,
   MATCH_EVENTS,
@@ -70,6 +71,7 @@ interface Wiring {
   setInterruption: (interruption: Interruption) => void;
   reset: () => void;
   setStarted: (started: boolean) => void;
+  setMode: (mode: UiMode) => void;
 }
 
 /** Wires every message the server can send to the state it changes. */
@@ -98,6 +100,15 @@ function listen(socket: Socket, wiring: Wiring): void {
     playingRef.current = false;
     wiring.setInterruption({ kind: "forfeited", winner: over.winner });
     wiring.setHud((previous) => ({ ...previous, winner: over.winner }));
+  });
+  socket.on(GAME_EVENTS.rejoined, (seat: GameRejoined) => {
+    playingRef.current = true;
+    wiring.setMode(
+      seat.tournamentId === null
+        ? { kind: "online" }
+        : { kind: "tournament", tournamentId: seat.tournamentId },
+    );
+    wiring.setOnline({ status: "playing", side: seat.side, opponent: seat.opponent });
   });
   socket.on(MATCH_EVENTS.waiting, () => wiring.setOnline({ ...IDLE, status: "searching" }));
   socket.on(MATCH_EVENTS.found, (found: MatchFound) => {
@@ -159,7 +170,6 @@ function useGameActions(
     start(socket, modeRef.current);
   }, [socketRef, modeRef, setStarted, reset]);
 
-
   const sendInput = useCallback(
     (message: InputMessage) => {
       socketRef.current?.emit(GAME_EVENTS.input, message);
@@ -202,18 +212,41 @@ export function useGameSocket(initialMode: UiMode) {
   // connection is opened once and not on every render.
   const wiring = useMemo(
     () => ({
-      stateRef, previousRef, arrivedAt, modeRef, playingRef,
-      setHud, setOnline, setInterruption, setStarted, reset
+      stateRef,
+      previousRef,
+      arrivedAt,
+      modeRef,
+      playingRef,
+      setHud,
+      setOnline,
+      setInterruption,
+      setStarted,
+      setMode,
+      reset,
     }),
     [reset],
   );
   const socketRef = useGameConnection(wiring);
   const actions = useGameActions(
-    socketRef, modeRef, playingRef, setMode, setOnline, setStarted, reset,
+    socketRef,
+    modeRef,
+    playingRef,
+    setMode,
+    setOnline,
+    setStarted,
+    reset,
   );
 
   return {
-    mode, started, stateRef, previousRef, arrivedAt, hud, online,
-    interruption, socketRef, ...actions
+    mode,
+    started,
+    stateRef,
+    previousRef,
+    arrivedAt,
+    hud,
+    online,
+    interruption,
+    socketRef,
+    ...actions,
   };
 }

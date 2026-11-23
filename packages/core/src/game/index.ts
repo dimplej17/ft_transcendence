@@ -19,6 +19,7 @@ export {
 export type {
   GameForfeited,
   GamePaused,
+  GameRejoined,
   InputMessage,
   JoinReply,
   JoinRequest,

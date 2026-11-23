@@ -9,7 +9,14 @@ import { GameCanvas } from "./GameCanvas";
 import { GameOver, Scoreboard } from "./Hud";
 import { LOCAL_BINDINGS, ONLINE_RIGHT_BINDINGS, SOLO_BINDINGS } from "./keys";
 import { Lobby } from "./Lobby";
-import { LOCAL_MODE, needsStart, settingsOf, type UiMode, waitsForOpponent, withSettings } from "./mode";
+import {
+  LOCAL_MODE,
+  needsStart,
+  settingsOf,
+  type UiMode,
+  waitsForOpponent,
+  withSettings,
+} from "./mode";
 import { ModePicker } from "./ModePicker";
 import { PingIndicator } from "./PingIndicator";
 import { RulesPanel } from "./RulesPanel";
@@ -23,7 +30,9 @@ import { Button } from "@/components/ui/Button";
 
 function bindingsFor(mode: UiMode, side: Side | null) {
   if (mode.kind === "ai") return SOLO_BINDINGS;
-  if (mode.kind === "online") return side === "right" ? ONLINE_RIGHT_BINDINGS : SOLO_BINDINGS;
+  if (mode.kind === "online" || mode.kind === "tournament") {
+    return side === "right" ? ONLINE_RIGHT_BINDINGS : SOLO_BINDINGS;
+  }
   return LOCAL_BINDINGS;
 }
 

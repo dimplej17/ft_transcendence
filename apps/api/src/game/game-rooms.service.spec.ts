@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MatchesService } from "../matches/matches.service.js";
+import type { TournamentsService } from "../tournaments/tournaments.service.js";
 import { GameRoomsService, GRACE_SECONDS } from "./game-rooms.service.js";
 
 function setup() {
@@ -10,12 +11,12 @@ function setup() {
       return Promise.resolve();
     },
   } as unknown as MatchesService;
-  const service = new GameRoomsService(matches);
+  const service = new GameRoomsService(matches, {} as unknown as TournamentsService);
   const events: { event: string; payload: unknown }[] = [];
   service.onEvent((_roomId, event, payload) => events.push({ event, payload }));
   const room = service.createRemote(
-    { clientId: "ada", userId: 1 },
-    { clientId: "bob", userId: 2 },
+    { clientId: "ada", userId: 1, label: "Ada" },
+    { clientId: "bob", userId: 2, label: "Bob" },
     () => {},
   );
   room.stop();
@@ -38,7 +39,12 @@ describe("a player who drops out of an online game", () => {
   it("gets the same paddle back on a new connection", () => {
     const { service, room, events } = setup();
     service.disconnect("ada");
-    expect(service.rejoin(1, "ada-again")).toEqual({ roomId: room.id, side: "left" });
+    expect(service.rejoin(1, "ada-again")).toEqual({
+      roomId: room.id,
+      side: "left",
+      opponent: "Bob",
+      tournamentId: null,
+    });
     expect(events.at(-1)?.event).toBe("game:resumed");
     // The new socket moves the paddle; the old one no longer can.
     expect(room.setInput("ada-again", "left", 1)).toBe(true);

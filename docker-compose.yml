@@ -234,7 +234,7 @@ services:
       - ./.secrets/monitoring-tls:/run/monitoring-tls:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /:/rootfs:ro,rslave
+      - /:/rootfs:ro
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.52.1

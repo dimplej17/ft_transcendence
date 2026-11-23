@@ -3,6 +3,7 @@ import {
   AI_PRESETS,
   AiPlayer,
   type Difficulty,
+  type GameRejoined,
   type GameState,
   type GameSettings,
   type MatchMode,
@@ -40,6 +41,7 @@ interface RoomPlayers {
   rightUserId?: number | undefined;
   /** Set when this game IS a tournament match, so its result can be reported. */
   tournament?: TournamentSeat | undefined;
+  labels?: Record<Side, string> | undefined;
 }
 
 /** Where a game sits in a bracket, and what the two players are called there. */
@@ -121,8 +123,8 @@ export class GameRoomsService implements OnModuleDestroy {
    * waited longer gets the left side (see MatchmakingService).
    */
   createRemote(
-    left: { clientId: string; userId?: number | undefined },
-    right: { clientId: string; userId?: number | undefined },
+    left: { clientId: string; userId?: number | undefined; label: string },
+    right: { clientId: string; userId?: number | undefined; label: string },
     publish: Publish,
     tournament?: TournamentSeat,
   ): GameRoom {
@@ -132,6 +134,7 @@ export class GameRoomsService implements OnModuleDestroy {
       leftUserId: left.userId,
       rightUserId: right.userId,
       tournament,
+      labels: { left: left.label, right: right.label },
     });
     room.assign(right.clientId, ["right"]);
     this.roomOf.set(right.clientId, room.id);
@@ -224,7 +227,7 @@ export class GameRoomsService implements OnModuleDestroy {
    * The same player is back on a new socket. The seat, the paddle and the
    * running game are all still there; only the connection changed.
    */
-  rejoin(userId: number, clientId: string): { roomId: string; side: Side } | null {
+  rejoin(userId: number, clientId: string): GameRejoined | null {
     const seat = this.away.get(userId);
     const room = seat ? this.rooms.get(seat.roomId) : undefined;
     if (!seat || !room) return null;
@@ -235,7 +238,7 @@ export class GameRoomsService implements OnModuleDestroy {
     this.roomOf.set(clientId, room.id);
     room.resume();
     this.notify(room.id, GAME_EVENTS.resumed, { side: seat.side });
-    return { roomId: room.id, side: seat.side };
+    return rejoinedSeat(room.id, seat.side, this.players.get(room.id));
   }
 
   /** Nobody came back: the player who stayed at the table wins. */
@@ -311,6 +314,16 @@ export class GameRoomsService implements OnModuleDestroy {
 }
 
 /** Which account holds one side of a room, if any. */
+function rejoinedSeat(roomId: string, side: Side, players: RoomPlayers | undefined): GameRejoined {
+  const other: Side = side === "left" ? "right" : "left";
+  return {
+    roomId,
+    side,
+    opponent: players?.labels?.[other] ?? "Opponent",
+    tournamentId: players?.tournament?.tournamentId ?? null,
+  };
+}
+
 function seatOwner(players: RoomPlayers | undefined, side: Side | undefined): number | undefined {
   if (!players || !side) return undefined;
   return side === "left" ? players.leftUserId : players.rightUserId;

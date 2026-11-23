@@ -18,6 +18,7 @@ export const GAME_EVENTS = {
   resumed: "game:resumed",
   /** server → both browsers: nobody came back, the game is over. */
   forfeited: "game:forfeited",
+  rejoined: "game:rejoined",
   /** browser → server → browser: used only to measure the round trip. */
   ping: "game:ping",
 } as const;
@@ -65,6 +66,13 @@ export interface MatchFound {
 export interface GamePaused {
   away: Side;
   seconds: number;
+}
+
+export interface GameRejoined {
+  roomId: string;
+  side: Side;
+  opponent: string;
+  tournamentId: number | null;
 }
 
 export interface GameForfeited {

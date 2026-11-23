@@ -69,6 +69,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     const seat = this.rooms.rejoin(user.id, client.id);
     if (seat) {
       void client.join(seat.roomId);
+      client.emit(GAME_EVENTS.rejoined, seat);
     }
   }
 
@@ -190,8 +191,8 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     right: ReadyPlayer,
   ): void {
     const room = this.rooms.createRemote(
-      left,
-      right,
+      { ...left, label: left.alias },
+      { ...right, label: right.alias },
       (roomId, state) => this.server.to(roomId).emit(GAME_EVENTS.state, state),
       { tournamentId, round, slot, leftAlias: left.alias, rightAlias: right.alias },
     );
