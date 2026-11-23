@@ -13,6 +13,7 @@ import {
   LOCAL_MODE,
   needsStart,
   settingsOf,
+  tournamentPage,
   type UiMode,
   waitsForOpponent,
   withSettings,
@@ -79,13 +80,14 @@ export function PlayScreen({ tournamentId }: { tournamentId?: number }) {
             interruption={game.interruption}
             you={online.side}
             onRestart={game.restart}
+            backHref={tournamentPage(mode)}
             showStart={needsStart(mode) && !game.started}
             onStart={game.begin}
           />
           {/* On a phone the keyboard is not an option: your paddle gets buttons. */}
           <TouchControls side={online.side ?? "left"} onInput={game.sendInput} />
           <Toolbar mode={mode} socket={game.socketRef.current} theme={theme} onTheme={setTheme} />
-          <RulesPanel />
+          <RulesPanel scoreLimit={settingsOf(mode).scoreLimit} />
         </>
       )}
     </div>
@@ -102,6 +104,7 @@ function GameArea({
   interruption,
   you,
   onRestart,
+  backHref,
   showStart,
   onStart,
 }: {
@@ -113,6 +116,7 @@ function GameArea({
   interruption: Interruption;
   you: Side | null;
   onRestart: () => void;
+  backHref: string | undefined;
   showStart: boolean;
   onStart: () => void;
 }) {
@@ -131,7 +135,7 @@ function GameArea({
         {interruption.kind === "away" && (
           <AwayOverlay side={interruption.side} seconds={interruption.seconds} you={you} />
         )}
-        {hud.winner && <GameOver winner={hud.winner} onRestart={onRestart} />}
+        {hud.winner && <GameOver winner={hud.winner} onRestart={onRestart} backHref={backHref} />}
         {showStart && (
           <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50">
             <Button onClick={onStart} autoFocus>

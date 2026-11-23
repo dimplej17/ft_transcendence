@@ -1,5 +1,5 @@
-
 import { z } from "zod";
+import { isCommonPassword } from "./common-passwords.js";
 
 export const EmailSchema = z
   .string()
@@ -14,13 +14,13 @@ const characters = (value: string): number => [...value].length;
 export const PasswordSchema = z
   .string()
   .refine((value) => characters(value) >= PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
-  .refine((value) => characters(value) <= PASSWORD_MAX, `Use at most ${PASSWORD_MAX} characters`);
+  .refine((value) => characters(value) <= PASSWORD_MAX, `Use at most ${PASSWORD_MAX} characters`)
+  .refine((value) => !isCommonPassword(value), "This password is too common");
 
 export const SignupSchema = z.object({
   email: EmailSchema,
   password: PasswordSchema,
 });
-
 
 export const LoginSchema = z.object({
   email: EmailSchema,

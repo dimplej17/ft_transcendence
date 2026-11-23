@@ -15,6 +15,7 @@ export interface MatchSummary {
   id: number;
   mode: MatchMode;
   opponent: string;
+  opponentId: number | null;
   yourScore: number;
   theirScore: number;
   won: boolean;

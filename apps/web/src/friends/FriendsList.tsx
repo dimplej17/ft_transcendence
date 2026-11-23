@@ -2,6 +2,7 @@
 
 import type { Friend } from "@ft/core";
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -70,7 +71,9 @@ export function FriendsList({ initial }: { initial: Friend[] }) {
                 unoptimized
                 className="rounded-full border border-edge"
               />
-              <span className="flex-1">{friend.displayName ?? "Unnamed player"}</span>
+              <Link href={`/users/${friend.id}`} className="flex-1 text-ink hover:underline">
+                {friend.displayName ?? "Unnamed player"}
+              </Link>
               <span className={friend.online ? "text-sm text-accent" : "text-sm text-muted"}>
                 {friend.online ? "online" : "offline"}
               </span>

@@ -13,6 +13,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
   ParseIntPipe,
@@ -37,8 +38,9 @@ export class TournamentsController {
 
   /** Every tournament, newest first.  200 list */
   @Get()
-  list(): Promise<TournamentSummary[]> {
-    return this.tournaments.list();
+  async list(@Req() request: Request): Promise<TournamentSummary[]> {
+    const viewer = await this.auth.userFromCookieHeader(request.headers.cookie);
+    return this.tournaments.list(viewer?.id);
   }
 
   /** One tournament with its bracket and the match to play next.  200 · 404 */
@@ -61,9 +63,17 @@ export class TournamentsController {
   @Post()
   @UseGuards(JwtAuthGuard)
   create(
+    @CurrentUser() user: User,
     @Body(new ZodValidationPipe(CreateTournamentSchema)) input: CreateTournament,
   ): Promise<TournamentSummary> {
-    return this.tournaments.create(input);
+    return this.tournaments.create(input, user.id);
+  }
+
+  @Delete(":id")
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(204)
+  remove(@Param("id", ParseIntPipe) id: number, @CurrentUser() user: User): Promise<void> {
+    return this.tournaments.remove(id, user.id);
   }
 
   /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { LoginSchema, SignupSchema } from "./auth.js";
 
-const PASSWORD = "correct horse battery staple";
+const PASSWORD = "purple otter juggling seven lamps";
 
 function fieldErrors(schema: z.ZodType, input: unknown): Record<string, string[] | undefined> {
   const result = schema.safeParse(input);
@@ -22,9 +22,17 @@ describe("SignupSchema", () => {
 
   it("requires at least 15 characters, and nothing else", () => {
     expect(
-      fieldErrors(SignupSchema, { email: "a@b.co", password: "a".repeat(14) }).password,
+      fieldErrors(SignupSchema, { email: "a@b.co", password: "abcdefghijklmn" }).password,
     ).toEqual(["Use at least 15 characters"]);
-    expect(fieldErrors(SignupSchema, { email: "a@b.co", password: "a".repeat(15) })).toEqual({});
+    expect(fieldErrors(SignupSchema, { email: "a@b.co", password: "abcdefghijklmno" })).toEqual({});
+  });
+
+  it("refuses common and repeated passwords", () => {
+    for (const password of ["passwordpassword", "Password-Password", "a".repeat(15)]) {
+      expect(fieldErrors(SignupSchema, { email: "a@b.co", password }).password).toEqual([
+        "This password is too common",
+      ]);
+    }
   });
 
   it("counts characters, not JavaScript string units", () => {
@@ -35,7 +43,7 @@ describe("SignupSchema", () => {
   });
 
   it("rejects passwords longer than 128 characters", () => {
-    const errors = fieldErrors(SignupSchema, { email: "a@b.co", password: "a".repeat(129) });
+    const errors = fieldErrors(SignupSchema, { email: "a@b.co", password: "ab".repeat(65) });
     expect(errors.password).toEqual(["Use at most 128 characters"]);
   });
 

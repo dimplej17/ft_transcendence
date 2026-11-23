@@ -1,4 +1,5 @@
 import type { MatchSummary } from "@ft/core";
+import Link from "next/link";
 
 export function MatchHistory({ matches }: { matches: readonly MatchSummary[] }) {
   if (matches.length === 0) {
@@ -20,7 +21,15 @@ export function MatchHistory({ matches }: { matches: readonly MatchSummary[] }) 
           <tr key={match.id} className="border-t border-edge">
             <td className="py-1">{match.playedAt.slice(0, 10)}</td>
             <td>{match.mode}</td>
-            <td>{match.opponent}</td>
+            <td>
+              {match.opponentId === null ? (
+                match.opponent
+              ) : (
+                <Link href={`/users/${match.opponentId}`} className="text-ink hover:underline">
+                  {match.opponent}
+                </Link>
+              )}
+            </td>
             <td className="tabular-nums">
               {match.yourScore} – {match.theirScore}
             </td>

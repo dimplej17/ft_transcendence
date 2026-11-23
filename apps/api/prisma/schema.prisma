@@ -37,6 +37,7 @@ model User {
   matchesAsRight Match[] @relation("RightPlayer")
   /// Tournaments this user registered for.
   tournamentSeats TournamentPlayer[]
+  tournamentsOwned Tournament[]
   /// The people this user added, and the people who added this user.
   friends        Friendship[] @relation("Owner")
   friendOf       Friendship[] @relation("Friend")
@@ -82,7 +83,9 @@ model Tournament {
   /// "open" while players register, then "running", then "finished".
   status    String   @default("open")
   createdAt DateTime @default(now()) @map("created_at")
+  ownerId   Int?     @map("owner_id")
 
+  owner   User?              @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   players TournamentPlayer[]
   results TournamentResult[]
 

@@ -59,7 +59,17 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
    * allowed: they can still play locally or against the AI, they just don't
    * appear in anyone's match history.
    */
-  async handleConnection(client: Socket): Promise<void> {
+  handleConnection(client: Socket): Promise<void> {
+    const initialized = this.initializeConnection(client);
+    client.data.initialized = initialized;
+    return initialized;
+  }
+
+  private async connectionInitialized(client: Socket): Promise<void> {
+    await (client.data.initialized as Promise<void> | undefined);
+  }
+
+  private async initializeConnection(client: Socket): Promise<void> {
     const user = await this.auth.userFromCookieHeader(client.handshake.headers.cookie);
     client.data.user = user ?? undefined;
     if (!user) return;
@@ -109,7 +119,8 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   /** Look for an opponent: either we wait, or a game starts right away. */
   @SubscribeMessage(MATCH_EVENTS.find)
-  find(@ConnectedSocket() client: Socket): void {
+  async find(@ConnectedSocket() client: Socket): Promise<void> {
+    await this.connectionInitialized(client);
     const user = playerOf(client);
     const pair = this.matchmaking.join({
       clientId: client.id,
@@ -167,6 +178,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   /** Where this player sits in the match that is due, or nothing if they don't. */
   private async bracketSeatOf(client: Socket, body: unknown) {
+    await this.connectionInitialized(client);
     const user = playerOf(client);
     const request = PlayTournamentMatchSchema.safeParse(body);
     if (!user || !request.success) return null;

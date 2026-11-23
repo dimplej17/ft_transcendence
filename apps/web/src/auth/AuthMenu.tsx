@@ -34,6 +34,9 @@ export function AuthMenu() {
   return (
     <div className="flex items-center gap-3 text-sm">
       <span className="hidden text-muted sm:inline">{user.email}</span>
+      <Link href="/profile" className="text-muted hover:text-ink">
+        Profile
+      </Link>
       <Button variant="secondary" onClick={onLogout}>
         Log out
       </Button>

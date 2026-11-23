@@ -1,11 +1,11 @@
 import { RULES } from "@ft/core";
 import { Card } from "@/components/ui/Card";
 
-export function RulesPanel() {
+export function RulesPanel({ scoreLimit }: { scoreLimit: number }) {
   return (
     <Card title="How it works">
       <ul className="list-disc space-y-1 pl-5">
-        <li>First to {RULES.scoreLimit} points wins the game.</li>
+        <li>First to {scoreLimit} points wins the game.</li>
         <li>
           There is a {RULES.serveDelay}-second pause before each serve, and the ball is served
           towards whoever just lost the point.

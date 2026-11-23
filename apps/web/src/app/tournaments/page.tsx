@@ -3,6 +3,7 @@ import Link from "next/link";
 import { currentUser } from "@/auth/server";
 import { Card } from "@/components/ui/Card";
 import { CreateTournamentForm } from "@/tournaments/CreateTournamentForm";
+import { DeleteTournamentButton } from "@/tournaments/DeleteTournamentButton";
 import { listTournaments } from "@/tournaments/server";
 
 export const metadata: Metadata = { title: "Tournaments" };
@@ -30,13 +31,27 @@ export default async function TournamentsPage() {
         ) : (
           <ul className="flex flex-col gap-2">
             {tournaments.map((tournament) => (
-              <li key={tournament.id} className="flex justify-between border-b border-edge py-1">
+              <li
+                key={tournament.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-edge py-2"
+              >
                 <Link href={`/tournaments/${tournament.id}`} className="text-ink hover:underline">
                   {tournament.name}
                 </Link>
-                <span>
-                  {tournament.registered}/{tournament.size} · {tournament.status}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-muted">
+                    {tournament.registered}/{tournament.size} · {tournament.status}
+                  </span>
+                  <Link
+                    href={`/tournaments/${tournament.id}`}
+                    className="rounded-md border border-edge bg-panel px-3 py-1 text-sm font-medium text-ink hover:border-muted"
+                  >
+                    Open
+                  </Link>
+                  {tournament.mine && tournament.status !== "running" && (
+                    <DeleteTournamentButton id={tournament.id} name={tournament.name} />
+                  )}
+                </div>
               </li>
             ))}
           </ul>

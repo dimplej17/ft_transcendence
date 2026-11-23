@@ -74,6 +74,7 @@ interface MatchRow {
   id: number;
   mode: string;
   leftUserId: number | null;
+  rightUserId: number | null;
   leftScore: number;
   rightScore: number;
   winner: string;
@@ -91,6 +92,7 @@ function toSummary(row: MatchRow, userId: number): MatchSummary {
     id: row.id,
     mode,
     opponent: opponentName(mode, other?.displayName ?? null),
+    opponentId: mode === "remote" ? (onLeft ? row.rightUserId : row.leftUserId) : null,
     yourScore: onLeft ? row.leftScore : row.rightScore,
     theirScore: onLeft ? row.rightScore : row.leftScore,
     won: row.winner === (onLeft ? "left" : "right"),

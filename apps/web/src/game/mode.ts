@@ -33,6 +33,10 @@ export function toJoinRequest(mode: UiMode): JoinRequest | null {
   return null;
 }
 
+export function tournamentPage(mode: UiMode): string | undefined {
+  return mode.kind === "tournament" ? `/tournaments/${mode.tournamentId}` : undefined;
+}
+
 export function needsStart(mode: UiMode): boolean {
   return mode.kind === "local" || mode.kind === "ai";
 }

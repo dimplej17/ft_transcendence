@@ -29,6 +29,7 @@ export interface TournamentSummary {
   status: TournamentStatus;
   /** How many seats are taken. */
   registered: number;
+  mine: boolean;
 }
 
 export interface TournamentDetail extends TournamentSummary {

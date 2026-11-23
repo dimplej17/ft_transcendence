@@ -8,6 +8,10 @@ export function createTournament(input: CreateTournament): Promise<TournamentSum
   });
 }
 
+export function deleteTournament(id: number): Promise<void> {
+  return apiFetch<void>(`/tournaments/${id}`, { method: "DELETE" });
+}
+
 export function fetchTournament(id: number): Promise<TournamentDetail> {
   return apiFetch<TournamentDetail>(`/tournaments/${id}`);
 }

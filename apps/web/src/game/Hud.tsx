@@ -1,4 +1,5 @@
 import type { Side } from "@ft/core";
+import Link from "next/link";
 
 export function Scoreboard({ score }: { score: Readonly<Record<Side, number>> }) {
   return (
@@ -10,17 +11,30 @@ export function Scoreboard({ score }: { score: Readonly<Record<Side, number>> })
 
 const NAMES: Record<Side, string> = { left: "Left player", right: "Right player" };
 
-export function GameOver({ winner, onRestart }: { winner: Side; onRestart: () => void }) {
+const ACTION =
+  "rounded-md bg-amber-400 px-4 py-2 font-medium text-slate-950 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
+
+export function GameOver({
+  winner,
+  onRestart,
+  backHref,
+}: {
+  winner: Side;
+  onRestart: () => void;
+  backHref?: string | undefined;
+}) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg bg-slate-950/80 text-slate-100">
       <p className="text-3xl font-semibold">{NAMES[winner]} wins!</p>
-      <button
-        type="button"
-        onClick={onRestart}
-        className="rounded-md bg-amber-400 px-4 py-2 font-medium text-slate-950 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-      >
-        Play again
-      </button>
+      {backHref ? (
+        <Link href={backHref} className={ACTION}>
+          Back to the tournament
+        </Link>
+      ) : (
+        <button type="button" onClick={onRestart} className={ACTION}>
+          Play again
+        </button>
+      )}
     </div>
   );
 }

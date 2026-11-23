@@ -19,7 +19,16 @@ export function MatchPrompt({
   const toast = useToast();
   const match = tournament.nextMatch;
   const you = tournament.youAre;
-  if (!match || !you || !match.players.includes(you)) return null;
+  if (!match) return null;
+  if (!you || !match.players.includes(you)) {
+    return (
+      <p className="rounded-lg border border-edge p-4" aria-live="polite">
+        Current match: <span className="text-accent">{match.players[0]}</span> against{" "}
+        <span className="text-accent">{match.players[1]}</span>. The next match starts when this one
+        is over.
+      </p>
+    );
+  }
   const opponent = match.players.find((player) => player !== you) ?? "your opponent";
 
   const report = async (winner: string) => {

@@ -13,6 +13,7 @@ import {
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -23,18 +24,30 @@ import { PrismaService } from "../prisma/prisma.service.js";
 export class TournamentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(input: CreateTournament): Promise<TournamentSummary> {
-    const created = await this.prisma.tournament.create({ data: input });
-    return { ...toSummary(created), registered: 0 };
+  async create(input: CreateTournament, ownerId: number): Promise<TournamentSummary> {
+    const created = await this.prisma.tournament.create({ data: { ...input, ownerId } });
+    return { ...toSummary(created, ownerId), registered: 0 };
   }
 
-  async list(): Promise<TournamentSummary[]> {
+  async list(viewerId?: number): Promise<TournamentSummary[]> {
     const rows = await this.prisma.tournament.findMany({
       orderBy: { createdAt: "desc" },
       take: 20,
       include: { _count: { select: { players: true } } },
     });
-    return rows.map((row) => ({ ...toSummary(row), registered: row._count.players }));
+    return rows.map((row) => ({ ...toSummary(row, viewerId), registered: row._count.players }));
+  }
+
+  async remove(tournamentId: number, userId: number): Promise<void> {
+    const tournament = await this.prisma.tournament.findUnique({ where: { id: tournamentId } });
+    if (!tournament) throw new NotFoundException("No such tournament");
+    if (tournament.ownerId !== userId) {
+      throw new ForbiddenException("Only the player who opened it can delete it");
+    }
+    if (tournament.status === "running") {
+      throw new ConflictException("A running tournament cannot be deleted");
+    }
+    await this.prisma.tournament.delete({ where: { id: tournamentId } });
   }
 
   /**
@@ -178,7 +191,7 @@ export class TournamentsService {
       buildBracket(aliasesBySeat),
     );
     return {
-      ...toSummary(row),
+      ...toSummary(row, userId),
       registered: row.players.length,
       players: row.players.map((player) => ({ alias: player.alias, seat: player.seat })),
       bracket,
@@ -189,18 +202,17 @@ export class TournamentsService {
   }
 }
 
-function toSummary(row: {
-  id: number;
-  name: string;
-  size: number;
-  status: string;
-}): TournamentSummary {
+function toSummary(
+  row: { id: number; name: string; size: number; status: string; ownerId: number | null },
+  viewerId?: number,
+): TournamentSummary {
   return {
     id: row.id,
     name: row.name,
     size: row.size,
     status: row.status as TournamentStatus,
     registered: 0,
+    mine: viewerId !== undefined && row.ownerId === viewerId,
   };
 }
 
