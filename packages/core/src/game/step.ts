@@ -13,7 +13,7 @@ import {
   touchedPowerUp,
 } from "./power-ups.js";
 import { awardPoint, scoringSide } from "./scoring.js";
-import type { Effect } from "./power-ups.js";
+import type { Effect, PowerUp } from "./power-ups.js";
 import type { Ball, GameState, Inputs, Side } from "./state.js";
 
 export function step(state: GameState, inputs: Inputs, dt: number): GameState {
@@ -55,7 +55,7 @@ function applyPowerUps(
   if (!state.settings.powerUps) return state;
   const due = state.nextPowerUpIn - dt;
   const onField =
-    due <= 0 ? [...state.powerUps, spawnPowerUp(state.powerUps.length)] : state.powerUps;
+    due <= 0 ? [...state.powerUps, spawnPowerUp(nextPowerUpId(state.powerUps))] : state.powerUps;
   const taken = touchedPowerUp(ball, onField);
   return {
     ...state,
@@ -63,6 +63,10 @@ function applyPowerUps(
     effects: taken ? [...state.effects, effectOf(taken, collector)] : state.effects,
     nextPowerUpIn: due <= 0 ? POWER_UPS.every : due,
   };
+}
+
+function nextPowerUpId(powerUps: readonly PowerUp[]): number {
+  return powerUps.reduce((next, powerUp) => Math.max(next, powerUp.id + 1), 0);
 }
 
 /** Scales the ball when a "faster ball" starts or ends during this tick. */

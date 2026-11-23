@@ -64,6 +64,19 @@ describe("effects", () => {
   });
 });
 
+describe("bonuses on the field", () => {
+  it("always get different ids, even after one was collected", () => {
+    const state = {
+      ...createInitialState("left", GameSettingsSchema.parse({ powerUps: true })),
+      serveIn: 0,
+      powerUps: [spawnPowerUp(1)],
+      nextPowerUpIn: 0,
+    };
+    const ids = step(state, NO_INPUT, 1 / TICK_RATE).powerUps.map((powerUp) => powerUp.id);
+    expect(ids).toEqual([1, 2]);
+  });
+});
+
 describe("a game with bonuses switched off", () => {
   it("never puts one on the field", () => {
     let state = createInitialState("left", GameSettingsSchema.parse({ scoreLimit: 21 }));
