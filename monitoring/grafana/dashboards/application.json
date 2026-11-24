@@ -36,12 +36,12 @@
       },
       "targets": [
         {
-          "expr": "100 * sum(rate(transcendence_http_requests_total{status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(transcendence_http_requests_total[5m])), 0.001)",
-          "legendFormat": "5xx responses",
+          "expr": "100 * sum(rate(transcendence_http_requests_total{status_code=~\"4..\"}[1m])) / clamp_min(sum(rate(transcendence_http_requests_total[1m])), 0.001)",
+          "legendFormat": "4xx responses",
           "refId": "A"
         }
       ],
-      "title": "API server error rate",
+      "title": "API client error rate",
       "type": "timeseries"
     },
     {

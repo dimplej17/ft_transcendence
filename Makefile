@@ -13,6 +13,7 @@ all: up
 
 # --wait: return only when every service is running and healthy.
 up: .env monitoring-certs
+	@./monitoring/alertmanager/setup-gmail-secret.sh
 	$(COMPOSE) up --build --detach --wait
 	@echo "Ready: https://localhost:$(HTTPS_PORT)  (accept the self-signed certificate once)"
 
