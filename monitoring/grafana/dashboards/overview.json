@@ -52,7 +52,7 @@
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
       "id": 5,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
-      "targets": [{"expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\"})", "legendFormat": "{{name}}", "refId": "A"}],
+      "targets": [{"expr": "sum by (id) (container_memory_working_set_bytes{job=\"containers\", id=~\".*docker-[0-9a-f]+\\\\.scope\"})", "legendFormat": "{{id}}", "refId": "A"}],
       "title": "Container memory working set",
       "type": "timeseries"
     }
