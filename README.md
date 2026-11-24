@@ -65,7 +65,7 @@ Other commands:
 | `make clean` | Stops everything and deletes the volumes and local images |
 | `make re`    | `make clean`, then `make`                                 |
 
-`.env` and `.secrets/` are ignored by Git. Never commit them.
+`.env` and `.secrets/` are ignored by Git.
 
 ## Resources
 
